@@ -5602,11 +5602,9 @@ body:has([data-elsewhere-panel="calmato"].is-active):has(.calmato-hero--cinemati
     z-index: 1;
   }
 
-  .nav-shell .nav-primary > a.is-active,
-  .nav-shell .nav-primary > a[aria-current],
-  .nav-shell .elsewhere-nav-item > a.is-active,
-  .nav-shell .elsewhere-nav-item > a[aria-current],
-  .nav-shell .elsewhere-subnav-link.is-active {
+  .nav-shell .nav-primary.has-selection-indicator > a.is-active,
+  .nav-shell .nav-primary.has-selection-indicator > a[aria-current],
+  .nav-shell .elsewhere-subnav.has-selection-indicator .elsewhere-subnav-link.is-active {
     background: transparent;
   }
 
@@ -5982,9 +5980,14 @@ body:has([data-elsewhere-panel="calmato"].is-active):has(.calmato-hero--cinemati
 
 .nav-shell .nav-primary > a[aria-current],
 .nav-shell .elsewhere-subnav-link.is-active {
-  background: transparent;
+  background: var(--nav-pill-active-bg);
   color: inherit;
   opacity: 1;
+}
+
+.nav-shell .nav-primary.has-selection-indicator > a[aria-current],
+.nav-shell .elsewhere-subnav.has-selection-indicator .elsewhere-subnav-link.is-active {
+  background: transparent;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -5996,13 +5999,15 @@ body:has([data-elsewhere-panel="calmato"].is-active):has(.calmato-hero--cinemati
 }
 
 /* The moving selection capsule is the only surface during navigation. */
-.nav-shell .nav-primary > a[aria-current]:hover,
-.nav-shell .elsewhere-subnav-link.is-active:hover,
+.nav-shell .nav-primary.has-selection-indicator > a[aria-current]:hover,
+.nav-shell .elsewhere-subnav.has-selection-indicator .elsewhere-subnav-link.is-active:hover,
 .nav-shell.is-nav-leaving .nav-primary > a:hover {
   background: transparent;
 }
 
-.nav-shell.is-nav-leaving .nav-primary > a {
+.nav-shell.is-nav-leaving .nav-primary > a,
+.nav-shell:not(.is-nav-selection-ready) .nav-primary > a,
+.nav-shell:not(.is-nav-selection-ready) .elsewhere-subnav-link {
   transition: none;
 }
 

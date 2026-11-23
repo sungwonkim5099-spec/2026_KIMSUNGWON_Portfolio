@@ -1464,8 +1464,11 @@
       window.addEventListener("resize", scheduleSync, { passive: true });
       document.fonts?.ready.then(scheduleSync);
       sync();
+      // Swap the static selection for the measured indicator in the same frame.
+      groups.forEach(({ container }) => container.classList.add("has-selection-indicator"));
       window.requestAnimationFrame(() => {
         groups.forEach(({ indicator }) => indicator.classList.add("is-motion-ready"));
+        window.requestAnimationFrame(() => navShell.classList.add("is-nav-selection-ready"));
       });
 
       return {
