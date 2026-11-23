@@ -1495,6 +1495,9 @@
         lockPrimaryGeometry: () => {
           isPrimaryGeometryLocked = true;
         },
+        unlockPrimaryGeometry: () => {
+          isPrimaryGeometryLocked = false;
+        },
         freezePrimaryToGeometry: (geometry) => {
           if (!geometry) return null;
 
@@ -1562,6 +1565,20 @@
         return destination;
       };
 
+      window.addEventListener("pageshow", (event) => {
+        if (!event.persisted) return;
+        isNavigating = false;
+        floatingNavShell.classList.remove("is-nav-leaving");
+        navSelectionIndicators.unlockPrimaryGeometry();
+        navSelectionIndicators.getPrimaryIndicator()?.classList.remove("is-motion-ready");
+        syncNavSelectionIndicators();
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            navSelectionIndicators.getPrimaryIndicator()?.classList.add("is-motion-ready");
+          });
+        });
+      });
+
       primaryLinks.forEach((link) => {
         link.addEventListener("click", (event) => {
           if (
@@ -1593,6 +1610,7 @@
           }
 
           isNavigating = true;
+          floatingNavShell.classList.add("is-nav-leaving");
           navSelectionIndicators.lockPrimaryGeometry();
           const frozenIndicator = navSelectionIndicators.freezePrimaryToGeometry(currentGeometry);
           if (!frozenIndicator) {

@@ -5995,6 +5995,17 @@ body:has([data-elsewhere-panel="calmato"].is-active):has(.calmato-hero--cinemati
   }
 }
 
+/* The moving selection capsule is the only surface during navigation. */
+.nav-shell .nav-primary > a[aria-current]:hover,
+.nav-shell .elsewhere-subnav-link.is-active:hover,
+.nav-shell.is-nav-leaving .nav-primary > a:hover {
+  background: transparent;
+}
+
+.nav-shell.is-nav-leaving .nav-primary > a {
+  transition: none;
+}
+
 .nav-back-button {
   position: relative;
   z-index: 1;
