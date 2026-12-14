@@ -236,6 +236,16 @@ body.works-page::before {
   perspective: calc(var(--sphere-radius) * 2.25);
 }
 
+@media (pointer: coarse) {
+  .project-grid { -webkit-touch-callout: none; }
+
+  /* 하단 제목 위에서는 캔버스를 건드리지 않고 페이지를 스크롤할 수 있다. */
+  .gallery-caption {
+    pointer-events: auto;
+    touch-action: pan-y pinch-zoom;
+  }
+}
+
 /* 구면의 가장자리만 어둡게 하고 제목과 버튼은 선명하게 둔다. */
 .project-grid::after {
   content: "";

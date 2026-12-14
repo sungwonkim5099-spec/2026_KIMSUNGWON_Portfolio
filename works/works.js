@@ -438,23 +438,43 @@
 
     let drag = null;
     let blockClick = false;
+    const clearDrag = () => {
+      drag = null;
+      projectGrid.classList.remove("is-dragging");
+    };
     projectGrid.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "touch" && !event.isPrimary) {
+        clearDrag();
+        return;
+      }
       if (event.button !== 0 || !event.isPrimary) return;
       inertia = null;
       blockClick = false;
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, vx: 0, vy: 0 };
+      drag = {
+        id: event.pointerId, touch: event.pointerType === "touch",
+        x: event.clientX, y: event.clientY, time: event.timeStamp, vx: 0, vy: 0,
+      };
     });
+    // touchmove와 pointermove 중 먼저 도착한 입력으로 한 번만 방향을 결정한다.
+    const beginDrag = (point, time) => {
+      if (blockClick) return true;
+      const dx = point.clientX - drag.x;
+      const dy = point.clientY - drag.y;
+      if (Math.hypot(dx, dy) < (drag.touch ? 8 : 6)) return false;
+      // 뚜렷한 세로 스와이프는 페이지에 맡기되, 잠깐 눌렀다면 어느 방향으로든 회전한다.
+      if (drag.touch && Math.abs(dy) > 1.75 * Math.abs(dx) && time - drag.time < 180) {
+        clearDrag();
+        return false;
+      }
+      blockClick = true;
+      projectGrid.setPointerCapture(drag.id);
+      projectGrid.classList.add("is-dragging");
+      return true;
+    };
     projectGrid.addEventListener("pointermove", (event) => {
-      if (!drag || event.pointerId !== drag.id) return;
+      if (!drag || event.pointerId !== drag.id || !beginDrag(event, event.timeStamp)) return;
       const dx = event.clientX - drag.x;
       const dy = event.clientY - drag.y;
-      if (!blockClick) {
-        if (Math.hypot(dx, dy) < 6) return;
-        if (event.pointerType === "touch" && Math.abs(dy) > Math.abs(dx)) return;
-        blockClick = true;
-        projectGrid.setPointerCapture(event.pointerId);
-        projectGrid.classList.add("is-dragging");
-      }
       // 최근의 방향 전환을 반영하면서 단일 포인터 이벤트의 속도 편차를 줄인다.
       const dt = Math.max(1, event.timeStamp - drag.time);
       const blend = 1 - Math.exp(-dt / 38);
@@ -465,6 +485,11 @@
       drag.y = event.clientY;
       move(dx, dy);
     });
+    // 포인터 캡처만으로는 브라우저의 스크롤을 막지 못하므로 한 손가락 회전 중에만 취소한다.
+    projectGrid.addEventListener("touchmove", (event) => {
+      if (!drag?.touch || event.touches.length !== 1 || !event.cancelable) return;
+      if (beginDrag(event.touches[0], event.timeStamp)) event.preventDefault();
+    }, { passive: false });
     const endDrag = (event) => {
       if (drag?.id !== event.pointerId) return;
       if (blockClick && event.type === "pointerup" && !reducedMotion.matches) {
@@ -484,8 +509,7 @@
           if (!frame) frame = requestAnimationFrame(paint);
         }
       }
-      drag = null;
-      projectGrid.classList.remove("is-dragging");
+      clearDrag();
     };
     projectGrid.addEventListener("pointerup", endDrag);
     projectGrid.addEventListener("pointercancel", endDrag);
@@ -544,10 +568,15 @@
 
   const initializeGalleryFade = () => {
     const gallery = projectGrid.closest(".project-gallery");
+    const mobile = window.matchMedia("(max-width: 833px), (pointer: coarse)");
     let height;
     let progress, target, previous;
     let frame = 0;
-    const readProgress = () => Math.min(1, Math.max(0, (window.scrollY / height - 0.04) / 0.32));
+    const readProgress = () => {
+      // 터치 스크롤은 한 번에 지나가는 거리가 길어 화면의 절반까지 디졸브를 펼친다.
+      const range = mobile.matches ? 0.46 : 0.32;
+      return Math.min(1, Math.max(0, (window.scrollY / height - 0.04) / range));
+    };
     const render = () => {
       // 카드별 깊이와 회전은 유지하고, 캔버스와 제목을 하나의 화면으로 디졸브한다.
       gallery.style.opacity = String(1 - progress * progress * (3 - 2 * progress));
@@ -559,7 +588,8 @@
       const dt = Math.min(50, Math.max(0, now - previous));
       previous = now;
       const delta = target - progress;
-      const step = Math.min(dt / 500, Math.abs(delta) * (1 - Math.exp(-dt / 100)));
+      const duration = mobile.matches ? 820 : 500;
+      const step = Math.min(dt / duration, Math.abs(delta) * (1 - Math.exp(-5 * dt / duration)));
       progress = Math.abs(delta) < 0.001 ? target : progress + Math.sign(delta) * step;
       render();
       frame = progress === target ? 0 : requestAnimationFrame(tick);
