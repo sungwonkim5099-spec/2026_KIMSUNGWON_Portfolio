@@ -4,7 +4,6 @@
   const body = document.body;
   const projects = window.PORTFOLIO_PROJECTS;
   const projectSequence = window.PORTFOLIO_PROJECT_SEQUENCE;
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const currentProjectSlug = body.dataset.project;
   const currentProject = projects.find((project) => project.slug === currentProjectSlug);
   const projectDetailHero = document.querySelector(".project-detail-hero");
@@ -87,98 +86,6 @@
     body.append(closeLink);
   };
 
-  const initializeProjectDetailNavigation = () => {
-    if (!projectImageStack || projectSequence.length < 2) return;
-    if (document.querySelector("[data-project-adjacent-nav]")) return;
-
-    const currentIndex = projectSequence.findIndex(
-      (project) => project.slug === currentProjectSlug,
-    );
-    if (currentIndex < 0) return;
-
-    const previousProject = projectSequence[
-      (currentIndex - 1 + projectSequence.length) % projectSequence.length
-    ];
-    const nextProject = projectSequence[(currentIndex + 1) % projectSequence.length];
-
-    const createAdjacentLink = (project, direction) => {
-      const isPrevious = direction === "previous";
-      const link = document.createElement("a");
-      link.className = `project-adjacent-link project-adjacent-link--${direction}`;
-      link.href = new URL(project.href, homeUrl).href;
-      link.setAttribute(
-        "aria-label",
-        `${isPrevious ? "Previous" : "Next"} project: ${project.title}`,
-      );
-
-      const arrow = document.createElement("span");
-      arrow.className = "project-adjacent-arrow";
-      arrow.setAttribute("aria-hidden", "true");
-      arrow.textContent = isPrevious ? "←" : "→";
-
-      const content = document.createElement("span");
-      content.className = "project-adjacent-content";
-
-      const primary = document.createElement("span");
-      primary.className = "project-adjacent-primary";
-
-      const number = document.createElement("span");
-      number.className = "project-adjacent-number";
-      number.textContent = project.number;
-
-      const name = document.createElement("span");
-      name.className = "project-adjacent-name";
-      name.textContent = project.title;
-
-      const type = document.createElement("span");
-      type.className = "project-adjacent-type";
-      type.textContent = project.projectType;
-
-      if (isPrevious) primary.append(number, name);
-      else primary.append(name, number);
-      content.append(primary, type);
-
-      if (isPrevious) link.append(arrow, content);
-      else link.append(content, arrow);
-      return link;
-    };
-
-    const endRegion = document.createElement("section");
-    endRegion.className = "project-adjacent-end";
-    endRegion.dataset.projectAdjacentEnd = "";
-
-    const sentinel = document.createElement("span");
-    sentinel.className = "project-adjacent-sentinel";
-    sentinel.setAttribute("aria-hidden", "true");
-
-    const navigation = document.createElement("nav");
-    navigation.className = "project-adjacent-nav project-adjacent-nav--bottom";
-    navigation.dataset.projectAdjacentNav = "bottom";
-    navigation.setAttribute("aria-label", "Adjacent projects");
-    navigation.append(
-      createAdjacentLink(previousProject, "previous"),
-      createAdjacentLink(nextProject, "next"),
-    );
-
-    endRegion.append(sentinel, navigation);
-    projectImageStack.insertAdjacentElement("afterend", endRegion);
-
-    const setVisible = (isVisible) => {
-      navigation.classList.toggle("is-visible", isVisible);
-    };
-
-    if (!("IntersectionObserver" in window)) {
-      setVisible(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => setVisible(entry.isIntersecting),
-      { threshold: 0 },
-    );
-    observer.observe(sentinel);
-  };
-
   // 닫기, 전환 버튼과 각 제목 아래의 이미지를 작은 캔버스에 한 번만 그린다.
   const createInkReader = (stack) => {
     const media = [...stack.querySelectorAll("img, video")];
@@ -247,7 +154,7 @@
   const initializeProjectSwitcher = () => {
     if (!projectImageStack || !currentProject || projectSequence.length < 2) return;
 
-    const main = projectImageStack.closest("main");
+    const content = body.querySelectorAll("main, .works-footer");
     const close = body.querySelector(".project-close");
     const toggle = document.createElement("button");
     toggle.className = "project-switch-toggle";
@@ -306,7 +213,7 @@
     const setOpen = (open, keyboard = false) => {
       if (open === !nav.inert) return;
       // 본문 링크의 포커스만 막고 문서 스크롤과 스크롤바는 그대로 둔다.
-      main.inert = open;
+      for (const section of content) section.inert = open;
       nav.inert = !open;
       toggle.setAttribute("aria-expanded", String(open));
       updateInk();
@@ -329,8 +236,14 @@
         event.preventDefault();
         return;
       }
-      if (event.target.closest("[aria-current]")) event.preventDefault();
-      if (!event.target.closest("a") || event.defaultPrevented) setOpen(false);
+      const link = event.target.closest("a");
+      if (link?.hasAttribute("aria-current")) event.preventDefault();
+      if (!link || event.defaultPrevented) {
+        setOpen(false);
+      } else if (isPlainClick(event)) {
+        // 여러 상세 페이지를 오가도 처음 보던 홈 위치를 보존한다.
+        rememberEntry(new URL(link.href), detailEntry?.view);
+      }
     });
     document.addEventListener("keydown", (event) => {
       if (nav.inert) return;
@@ -345,89 +258,10 @@
       }
     });
     window.addEventListener("pageshow", () => setOpen(false));
-
-    // 목록이나 하단 화살표로 여러 작업을 오가도 처음 보던 메인 위치를 보존한다.
-    body.addEventListener("click", (event) => {
-      const link = event.target.closest(".project-switch-list a, .project-adjacent-link");
-      if (!link || !isPlainClick(event)) return;
-      rememberEntry(new URL(link.href), detailEntry?.view);
-    });
-  };
-
-  const initializeProjectDetailSmoothScroll = () => {
-    if (prefersReducedMotion) return;
-
-    const desktopQuery = window.matchMedia("(min-width: 834px)");
-    const lenisVersion = "1.3.26";
-    const lenisModuleUrl = `https://unpkg.com/lenis@${lenisVersion}/dist/lenis.mjs`;
-    const lenisStylesUrl = `https://unpkg.com/lenis@${lenisVersion}/dist/lenis.css`;
-    let lenis = null;
-    let lenisModulePromise = null;
-    let isPageActive = true;
-
-    const ensureLenisStyles = () => {
-      if (document.querySelector("[data-project-lenis-styles]")) return;
-
-      const stylesheet = document.createElement("link");
-      stylesheet.rel = "stylesheet";
-      stylesheet.href = lenisStylesUrl;
-      stylesheet.dataset.projectLenisStyles = "";
-      document.head.append(stylesheet);
-    };
-
-    const destroyLenis = () => {
-      lenis?.destroy();
-      lenis = null;
-    };
-
-    const startLenis = async () => {
-      if (!isPageActive || !desktopQuery.matches || lenis) return;
-
-      ensureLenisStyles();
-      lenisModulePromise ||= import(lenisModuleUrl);
-
-      try {
-        const { default: Lenis } = await lenisModulePromise;
-        if (!isPageActive || !desktopQuery.matches || lenis) return;
-
-        lenis = new Lenis({
-          duration: 2.6,
-          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-          orientation: "vertical",
-          gestureOrientation: "vertical",
-          smoothWheel: true,
-          syncTouch: false,
-          anchors: true,
-          autoRaf: true,
-        });
-      } catch (error) {
-        console.warn("Project detail smooth scroll could not start.", error);
-      }
-    };
-
-    const handleBreakpointChange = () => {
-      if (desktopQuery.matches) startLenis();
-      else destroyLenis();
-    };
-    const handlePageHide = () => {
-      isPageActive = false;
-      destroyLenis();
-    };
-    const handlePageShow = () => {
-      isPageActive = true;
-      startLenis();
-    };
-
-    desktopQuery.addEventListener("change", handleBreakpointChange);
-    window.addEventListener("pagehide", handlePageHide);
-    window.addEventListener("pageshow", handlePageShow);
-    startLenis();
   };
 
   initializeProjectCoverMedia();
   initializeProjectDetailMetadata();
   initializeProjectClose();
-  initializeProjectDetailNavigation();
   initializeProjectSwitcher();
-  initializeProjectDetailSmoothScroll();
 })();

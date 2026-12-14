@@ -82,4 +82,9 @@
     row.append(...group.map(toolButton));
     about.querySelector("[data-tools]").append(heading, row);
   }
+
+  // 언어 전환이나 열 배치 변경으로 소개 높이가 달라져도 바로가기의 중심을 유지한다.
+  const measureIntro = () => about.style.setProperty("--intro-height", about.offsetHeight + "px");
+  measureIntro();
+  new ResizeObserver(measureIntro).observe(about);
 })();

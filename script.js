@@ -30,3 +30,53 @@ const portfolioNavigation = (() => {
 
   return { entry: readEntry(), rememberEntry, isPlainClick };
 })();
+
+// 홈과 상세에서 같은 휠 감속 곡선을 사용한다. 터치 스크롤은 브라우저에 맡긴다.
+(() => {
+  const enabled = matchMedia("(min-width: 834px) and (prefers-reduced-motion: no-preference)");
+  const viewer = document.querySelector(".photo-viewer");
+  let active = true;
+  let lenis;
+
+  const syncViewer = () => {
+    if (viewer?.open) lenis?.stop();
+    else lenis?.start();
+  };
+  const syncScroll = async () => {
+    if (!active || !enabled.matches) {
+      lenis?.destroy();
+      lenis = null;
+      return;
+    }
+    if (lenis) return;
+    try {
+      const { default: Lenis } = await import("./vendor/lenis-1.3.26/lenis.mjs");
+      if (!active || !enabled.matches || lenis) return;
+      lenis = new Lenis({
+        // 휠 입력이 이어져도 매번 긴 애니메이션을 시작하지 않고 남은 거리를 따라간다.
+        lerp: 0.062,
+        smoothWheel: true,
+        syncTouch: false,
+        anchors: true,
+        autoRaf: true,
+        // 캔버스가 이미 처리한 가로 제스처는 페이지로 전달하지 않는다.
+        virtualScroll: ({ event }) => !event.defaultPrevented,
+      });
+      syncViewer();
+    } catch (error) {
+      console.warn("스크롤 모듈을 불러올 수 없어 기본 스크롤을 사용합니다.", error);
+    }
+  };
+
+  viewer?.addEventListener("toggle", syncViewer);
+  enabled.addEventListener("change", syncScroll);
+  document.addEventListener("DOMContentLoaded", syncScroll, { once: true });
+  window.addEventListener("pagehide", () => {
+    active = false;
+    syncScroll();
+  });
+  window.addEventListener("pageshow", () => {
+    active = true;
+    syncScroll();
+  });
+})();

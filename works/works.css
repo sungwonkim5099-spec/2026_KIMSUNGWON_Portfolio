@@ -4,13 +4,11 @@
 }
 .works-page {
   isolation: isolate;
-  --works-width: min(100% - 2 * var(--works-inset), 1440px);
   --works-hover-scale: 1.025;
   --works-hover-duration: 500ms;
   --works-motion-easing: cubic-bezier(0.22, 1, 0.36, 1);
   --works-gutter: 32px;
   --works-section-gap: clamp(104px, 10vw, 164px);
-  --works-inset: max(var(--panel-x), var(--safe-area-right), env(safe-area-inset-left, 0px));
 }
 
 /* iOS 주소창이 접히는 동안에도 배경이 끊기지 않게 한다. */
@@ -66,7 +64,7 @@ body.works-page::before {
   display: flex;
   align-items: center;
   gap: 28px;
-  width: var(--works-width);
+  width: var(--page-width);
   height: var(--header-height);
   margin: auto;
   font-size: 14px;
@@ -235,21 +233,29 @@ body.works-page::before {
   inset: 0;
   touch-action: pan-y pinch-zoom;
   cursor: grab;
-  perspective: 1250px;
-  perspective-origin: 50% 46%;
+  perspective: calc(var(--sphere-radius) * 2.25);
 }
 
-/* 드래그 위치를 계산하는 transform과 진입 모션의 깊이 축을 분리한다. */
-@media (prefers-reduced-motion: no-preference) {
-  .project-card {
-    --entry-z: -280px;
-    --entry-delay: 0ms;
-    animation: card-in 1100ms cubic-bezier(.25, .06, .18, 1) var(--entry-delay) backwards;
-  }
+/* 구면의 가장자리만 어둡게 하고 제목과 버튼은 선명하게 둔다. */
+.project-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    rgb(0 0 0 / 34%), rgb(0 0 0 / 10%) 11%, transparent 23% 77%,
+    rgb(0 0 0 / 10%) 89%, rgb(0 0 0 / 34%));
+}
 
-  .project-card:nth-child(3n + 1) { --entry-z: -480px; --entry-delay: 65ms; }
-  .project-card:nth-child(3n + 2) { --entry-z: -165px; --entry-delay: 115ms; }
-  .is-works-close-entry .project-grid .project-card { --entry-z: 210px; --entry-delay: 0ms; }
+/* 진입 중에도 전체 구면을 같은 거리만큼 옮겨 카드 사이의 깊이를 유지한다. */
+@media (prefers-reduced-motion: no-preference) {
+  .project-grid { --entry-z: calc(var(--sphere-radius) * -.3); }
+  .is-works-close-entry .project-grid { --entry-z: calc(var(--sphere-radius) * .14); }
+
+  .project-card {
+    animation: card-in 1100ms cubic-bezier(.25, .06, .18, 1) backwards;
+  }
 
   .gallery-identity,
   .gallery-controls {
@@ -274,8 +280,9 @@ body.works-page::before {
 
 .project-card {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: 50%;
+  left: 50%;
+  backface-visibility: hidden;
   cursor: inherit;
   -webkit-user-drag: none;
   will-change: transform;
@@ -403,7 +410,7 @@ body.works-page::before {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  width: var(--works-width);
+  width: var(--page-width);
   margin-inline: auto;
   padding-bottom: max(clamp(24px, 4.2svh, 52px), var(--safe-area-bottom));
   z-index: 1;
@@ -412,7 +419,7 @@ body.works-page::before {
 .gallery-identity h1 {
   margin: 0;
   font-weight: 550;
-  font-size: clamp(48px, 5.1vw, 76px);
+  font-size: clamp(40px, 4.1vw, 60px);
   line-height: 1.05;
   letter-spacing: -0.035em;
   white-space: nowrap;
@@ -421,10 +428,10 @@ body.works-page::before {
 .gallery-identity p {
   display: flex;
   align-items: center;
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   white-space: nowrap;
   color: var(--foreground-soft);
-  font-size: clamp(14px, 1.15vw, 17px);
+  font-size: clamp(13px, 1vw, 15px);
   line-height: 1.35;
   letter-spacing: -0.02em;
 }
@@ -446,8 +453,7 @@ body.works-page::before {
 
 .gallery-controls,
 .gallery-controls a,
-.gallery-hint,
-.back-to-gallery {
+.gallery-hint {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -487,19 +493,14 @@ body.works-page::before {
   100% { opacity: 0; }
 }
 
-.gallery-controls a span,
-.back-to-gallery span {
+.gallery-controls a span {
   font-size: 18px;
 }
 
 /* Designer and selected work */
-.works-content,
-.footer-inner {
-  width: var(--works-width);
-  margin-inline: auto;
-}
-
 .works-content {
+  width: var(--page-width);
+  margin-inline: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   padding-bottom: clamp(32px, 4vw, 60px);
@@ -513,17 +514,16 @@ body.works-page::before {
   scroll-margin-top: calc(var(--safe-area-top) + var(--header-height) + 28px);
 }
 
-/* 양쪽 여백을 똑같이 잡아 헤더 높이와 관계없이 두 열의 중심을 화면에 맞춘다. */
+/* 첫 화면과의 간격은 짧게 두고, About 바로가기는 실제 콘텐츠 높이에 맞춰 중앙에 정렬한다. */
 #about {
-  scroll-margin-top: 0;
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding-block: calc(var(--safe-area-top) + var(--header-height));
+  --intro-clearance: calc(var(--safe-area-top) + var(--header-height));
+  --intro-inset: max(var(--intro-clearance), (100dvh - var(--intro-height, 100dvh)) / 2);
+  margin-block: clamp(12px, 2.5svh, 32px) var(--intro-inset);
+  scroll-margin-top: var(--intro-inset);
 }
 
 .works-intro {
   display: grid;
-  align-content: center;
   grid-template-columns: 0.85fr 1fr;
   gap: clamp(52px, 8vw, 132px);
 }
@@ -561,7 +561,7 @@ body.works-page::before {
 
 .profile-bio h3 {
   margin: 0;
-  font-size: clamp(32px, 3.2vw, 46px);
+  font-size: clamp(28px, 2.6vw, 38px);
   font-weight: 500;
   letter-spacing: -0.04em;
   line-height: 1.1;
@@ -993,7 +993,8 @@ body.works-page::before {
   text-underline-offset: 7px;
 }
 
-.archive-list {
+/* 필터가 바뀌어도 끝선은 마지막으로 보이는 행과 함께 움직인다. */
+.archive-list[data-layout="list"] > :nth-last-child(1 of .archive-link:not([hidden])) {
   border-bottom: 1px solid var(--line);
 }
 
@@ -1092,7 +1093,6 @@ body.works-page::before {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 36px var(--works-gutter);
-  border: 0;
 }
 
 .archive-list[data-layout="grid"] .archive-link {
@@ -1411,54 +1411,14 @@ body.works-page::before {
   transition: transform var(--works-hover-duration) var(--works-motion-easing);
 }
 
-/* Footer */
-.works-footer {
-  font-size: 14px;
-  line-height: 1.5;
-  color: #ccccca;
-  background:
-    radial-gradient(ellipse at 18% 15%, #36442f66, transparent 50%),
-    radial-gradient(ellipse at 70% 110%, #24382b66, transparent 55%),
-    linear-gradient(115deg, #11120f, #0d0f0d 58%, #090a09);
-}
-
-.footer-inner {
-  display: grid;
-  grid-template-columns: 1.3fr 1.55fr 1fr 0.55fr;
-  gap: clamp(64px, 7vw, 108px) var(--works-gutter);
-  padding-block: clamp(60px, 7vw, 110px) max(28px, var(--safe-area-bottom));
-}
-
-.works-footer h2 {
-  margin: 0 0 20px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #969b92;
-}
-
-.works-footer a,
-.works-footer button {
-  width: fit-content;
-  align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  cursor: pointer;
-  transition: color 200ms;
-}
-
-.works-footer a,
-.works-footer button:not([hidden]) { display: flex; }
-.works-footer :is(a, button):is(:hover, :focus-visible) { color: white; }
-
-.footer-profile img { filter: brightness(0) invert(1); }
-.footer-profile p { margin: 16px 0 0; color: #afb3ab; }
+/* 홈 푸터의 프로젝트 목록 */
 .footer-catalog {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 16px;
 }
 
-.footer-catalog button { color: #a6aba3; }
+.footer-catalog button { color: #aaa; }
 .footer-catalog button span:last-child { transition: transform 320ms ease; }
 .footer-catalog button[aria-expanded="true"] span:last-child { transform: rotate(180deg); }
 #extra-projects {
@@ -1472,18 +1432,6 @@ body.works-page::before {
   opacity: 0;
   transition-delay: 0s, 0s, 300ms;
 }
-
-.footer-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  grid-column: 1 / -1;
-  color: #a6aba3;
-  font-size: 12px;
-}
-
-.footer-bottom small { font-size: inherit; }
-.footer-bottom .back-to-gallery { margin: 0; font-size: inherit; }
 
 /* 사진을 열어도 배경의 스크롤 위치는 유지한다. */
 html:has(.photo-viewer[open]) {
@@ -1522,7 +1470,7 @@ html:has(.photo-viewer[open]) {
 }
 
 .photo-full {
-  max-width: calc(100vw - 2 * (var(--works-inset) + 52px));
+  max-width: calc(100vw - 2 * (var(--page-inset) + 52px));
   max-height: calc(100dvh - var(--safe-area-top) - var(--safe-area-bottom) - 166px);
   margin-inline: auto;
   object-fit: contain;
@@ -1557,12 +1505,12 @@ html:has(.photo-viewer[open]) {
 
 .photo-viewer .photo-close {
   top: calc(var(--safe-area-top) + var(--control-top));
-  right: var(--works-inset);
+  right: var(--page-inset);
   font-size: 30px;
 }
 
-.photo-prev { left: var(--works-inset); }
-.photo-next { right: var(--works-inset); }
+.photo-prev { left: var(--page-inset); }
+.photo-next { right: var(--page-inset); }
 
 @media (hover: hover) and (pointer: fine) {
   .album-grid button:hover img,
@@ -1588,11 +1536,6 @@ html:has(.photo-viewer[open]) {
     --works-gutter: 24px;
   }
 
-  .footer-inner {
-    grid-template-columns: 1fr 1.85fr 1fr 0.64fr;
-    font-size: 13px;
-  }
-
   .calmato-map {
     padding-inline: 3%;
     grid-template-columns: 39% 15% 46%;
@@ -1614,7 +1557,6 @@ html:has(.photo-viewer[open]) {
   }
 
   .tool-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .footer-inner { grid-template-columns: 1.15fr 1.85fr; gap: 40px; }
 }
 
 @media (min-width: 1024px) and (max-width: 1220px) {
@@ -1656,12 +1598,12 @@ html:has(.photo-viewer[open]) {
   }
 
   .gallery-identity h1 {
-    font-size: clamp(36px, 6.7vw, 48px);
+    font-size: clamp(32px, 5.5vw, 40px);
   }
 
   .gallery-identity p {
     margin-top: 8px;
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .gallery-caption {
@@ -1692,7 +1634,7 @@ html:has(.photo-viewer[open]) {
   }
 
   .photo-full {
-    max-width: calc(100vw - 2 * var(--works-inset));
+    max-width: calc(100vw - 2 * var(--page-inset));
     max-height: calc(100dvh - var(--safe-area-top) - var(--safe-area-bottom) - 240px);
   }
 
@@ -1765,9 +1707,6 @@ html:has(.photo-viewer[open]) {
   .archive-list[data-layout="grid"] .work-title { font-size: 15px; }
   .archive-list[data-layout="grid"] .work-media { aspect-ratio: 1.25; }
 
-  .footer-inner { grid-template-columns: 1fr 1.5fr; gap: 36px 20px; font-size: 13px; padding-top: 48px; }
-  .works-footer h2 { margin-bottom: 12px; }
-  .works-footer a, .works-footer button { min-height: 40px; }
 
   .archive-link {
     grid-template-columns: clamp(64px, 20vw, 108px) 1fr auto;
@@ -1797,7 +1736,7 @@ html:has(.photo-viewer[open]) {
   .nav-socials { margin-right: -2px; }
   .nav-socials a { width: clamp(30px, 8.7vw, 40px); }
   .nav-socials img { width: 26px; height: 26px; }
-  .gallery-identity p { font-size: clamp(12px, 3.25vw, 14px); }
+  .gallery-identity p { font-size: clamp(12px, 3vw, 13px); }
   .selected-projects { grid-template-columns: 1fr; }
   .selected-link .work-type { font-size: 13px; }
   .work-tags { font-size: 11px; }
@@ -1807,13 +1746,8 @@ html:has(.photo-viewer[open]) {
 
   .gallery-controls a { font-size: 0; gap: 0; width: 44px; justify-content: flex-end; }
   .gallery-controls a span { font-size: 24px; }
-  .gallery-identity h1 { font-size: 8.8vw; }
+  .gallery-identity h1 { font-size: min(7.5vw, 35px); }
 
-  .footer-inner { grid-template-columns: 1.15fr 1fr; }
-  .footer-profile, .footer-projects { grid-column: 1 / -1; }
-  .footer-profile { display: flex; gap: 18px; align-items: center; }
-  .footer-profile p { margin: 0; }
-  .footer-reach a { overflow-wrap: anywhere; }
   .album-actions { gap: 0; }
   .archive-list[data-layout="grid"] .archive-link { grid-template-columns: 1fr; }
   .archive-list[data-layout="grid"] .archive-link::after { display: none; }
@@ -1829,7 +1763,7 @@ html:has(.photo-viewer[open]) {
 
 /* 좁은 화면의 숙련도 막대는 아이콘 행 사이의 여백 안에서 펼친다. */
 @media (max-width: 539px) {
-  #about { padding-block: calc(var(--safe-area-top) + 60px); }
+  #about { --intro-clearance: calc(var(--safe-area-top) + 60px); }
   .works-intro { gap: 14px; }
   .profile-tools h4 { margin-bottom: 12px; }
   .tool { position: relative; }
@@ -1849,7 +1783,6 @@ html:has(.photo-viewer[open]) {
   .works-nav { gap: 9px; font-size: 12px; }
   .gallery-identity strong::after { margin-inline: 0.5em; }
   .gallery-controls a { width: 36px; }
-  .footer-inner { font-size: 12px; gap: 30px 12px; }
   .archive-link { gap: 10px; }
   .archive-link .work-title { font-size: 15px; }
   .project-filters { gap: 12px; }
@@ -1862,8 +1795,8 @@ html:has(.photo-viewer[open]) {
     padding-bottom: max(12px, var(--safe-area-bottom));
   }
 
-  .gallery-identity h1 { font-size: min(8.8vw, 32px); }
-  .gallery-identity p { font-size: clamp(12px, 3.25vw, 13px); }
+  .gallery-identity h1 { font-size: min(7.5vw, 28px); }
+  .gallery-identity p { font-size: 12px; }
   .gallery-controls { width: auto; }
   .gallery-controls a { white-space: nowrap; }
   .gallery-blur { height: 46%; }

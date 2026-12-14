@@ -5,12 +5,12 @@
   const body = document.body;
   const projects = window.PORTFOLIO_PROJECTS;
   const projectSequence = window.PORTFOLIO_PROJECT_SEQUENCE;
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   if (worksCloseEntry) root.classList.add("is-works-close-entry");
 
   const initializeWorksProjectTransition = () => {
-    if (prefersReducedMotion) {
+    if (reducedMotion.matches) {
       return (href, view) => {
         rememberEntry(new URL(href, location.href), view);
         return false;
@@ -39,7 +39,6 @@
       fallbackTimer = 0;
       isRunning = false;
       overlay.classList.remove("is-active");
-      document.body.classList.remove("is-project-transitioning");
     };
     window.addEventListener("pageshow", reset);
 
@@ -50,7 +49,6 @@
       if (destination.origin !== window.location.origin) return false;
 
       isRunning = true;
-      document.body.classList.add("is-project-transitioning");
 
       let hasNavigated = false;
       const navigate = () => {
@@ -243,11 +241,12 @@
     if (saved?.expanded) expandProjects(true);
 
     const canvas = initializeWorksCanvas(saved, createLink);
-    if (worksCloseEntry && saved) window.scrollTo({ top: saved.scroll, behavior: "instant" });
     initializeChannelWave(main.querySelector(".channel-wave"));
     initializeChannelSlider(main.querySelector(".channel-slider"));
-    initializeGalleryScroll();
-    if (!prefersReducedMotion) initializeSectionReveals();
+    // 영상 미리보기가 높이를 차지한 다음에 푸터까지 원래 위치를 복원한다.
+    if (worksCloseEntry && saved) window.scrollTo({ top: saved.scroll, behavior: "instant" });
+    initializeGalleryFade();
+    if (!reducedMotion.matches) initializeSectionReveals();
 
     // 상세 페이지 복귀나 섹션 바로가기에는 첫 방문 안내를 다시 띄우지 않는다.
     const hint = main.querySelector(".gallery-hint");
@@ -329,19 +328,27 @@
       });
     }
 
-    let width, height, stepX, stepY;
+    let width, height, stepX, stepY, radius;
     let panX = saved?.x ?? 0;
     let panY = saved?.y ?? 0;
     let frame = 0;
+    let inertia = null;
     const wrap = (position, period) => position - Math.round(position / period) * period;
 
-    // Wrap only beyond the clipping edge, without cloning nodes or loading more images.
-    const paint = () => {
+    const paint = (now) => {
       frame = 0;
+      if (inertia) {
+        // 놓은 속도에서 시작해 마지막에 속도와 가속도가 함께 0이 되도록 한다.
+        const t = Math.min(1, Math.max(0, (now - inertia.start) / inertia.duration));
+        const progress = 1 - (1 - t) ** 4;
+        panX = inertia.x + inertia.dx * progress;
+        panY = inertia.y + inertia.dy * progress;
+        if (t < 1) frame = requestAnimationFrame(paint);
+        else inertia = null;
+      }
       panX = wrap(panX, columns);
       panY = wrap(panY, rows);
       for (const card of cards) {
-        // 중앙의 원래 좌표를 기준으로 양옆의 간격과 깊이만 곡면에 투영한다.
         const column = wrap(card.posX + panX, columns);
         const row = wrap(card.posY + panY, rows);
         // 한 프레임에 화면 끝을 건너뛰는 키보드 이동도 같은 순환으로 처리한다.
@@ -357,29 +364,35 @@
         }
         const dx = column * stepX;
         const dy = row * stepY;
-        const side = Math.min(1.1, Math.abs(dx) / (width / 2));
-        const depth = side * side;
-        const x = width / 2 + dx * (1 - 0.055 * depth);
-        const y = height / 2 + dy * (1 - 0.06 * depth);
-        const turn = Math.sign(dx) * 36 * depth;
-        const scale = 1 - 0.13 * depth;
-        card.link.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)
-          perspective(${Math.max(width * 0.75, 560)}px) rotateY(${turn}deg) scale(${scale})`;
-        card.link.style.opacity = 1 - depth * 0.23;
+        // 중심에서의 거리를 구면의 호 길이로 쓴다. 같은 축으로 위치와 법선을 함께 회전한다.
+        const angle = Math.hypot(dx, dy) / radius;
+        card.link.style.transform = `translate3d(-50%, -50%, ${-radius}px)
+          rotate3d(${-dy}, ${dx}, 0, ${angle}rad) translateZ(${radius}px)`;
+        card.link.style.opacity = Math.max(0, 1 - 1.75 * (1 - Math.cos(angle)));
       }
     };
     const move = (dx, dy) => {
+      inertia = null;
       panX += dx / stepX;
       panY += dy / stepY;
       if (!frame) frame = requestAnimationFrame(paint);
     };
+    const resetMotion = () => {
+      inertia = null;
+      cancelAnimationFrame(frame);
+      paint();
+    };
     const resize = () => {
       width = projectGrid.clientWidth;
       height = projectGrid.clientHeight;
+      radius = Math.max(640, Math.hypot(width, height) * 0.9);
+      projectGrid.style.setProperty("--sphere-radius", `${radius}px`);
       const narrow = width < 640;
       const offset = narrow ? 0.44 : (width < 1000 ? 0 : 0.14);
-      stepX = Math.max(186, Math.min(width * (narrow ? 0.48 : 0.32), 286), width * 0.254);
-      const base = Math.min(stepX, Math.max(260, height * 0.59));
+      const spacing = Math.max(186, Math.min(width * (narrow ? 0.48 : 0.32), 286));
+      const base = Math.min(Math.max(spacing, width * 0.254), Math.max(260, height * 0.59));
+      // 가장자리의 원근 압축을 고려해 카드가 화면을 완전히 벗어난 뒤 순환시킨다.
+      stepX = Math.max(spacing, width * 0.285);
       for (const card of cards) {
         card.link.style.width = `${Math.max(110, base * card.scale)}px`;
       }
@@ -391,7 +404,7 @@
       const minGap = Math.max(36, base * 0.2);
       const cycle = Math.max(
         ...totals.map((total, i) => total + lanes[i].length * minGap),
-        height / 0.92 + Math.max(...cards.map(card => card.height)) + 2,
+        height * 1.23 + Math.max(...cards.map(card => card.height)) + 2,
       );
       stepY = cycle / rows;
       const starts = narrow
@@ -407,27 +420,29 @@
           top += card.height + gap;
         }
       });
-      if (frame) cancelAnimationFrame(frame);
-      paint();
+      resetMotion();
     };
     resize();
     const center = (card) => {
       panX = -card.posX;
       panY = -card.posY;
-      paint();
+      resetMotion();
     };
     if (worksCloseEntry && !saved) {
       const previous = cards.find((card) => card.link.dataset.projectSlug === worksCloseEntry.slug);
       if (previous) center(previous);
     }
     new ResizeObserver(resize).observe(projectGrid);
+    reducedMotion.addEventListener("change", resetMotion);
+    window.addEventListener("pagehide", () => { inertia = null; });
 
     let drag = null;
     let blockClick = false;
     projectGrid.addEventListener("pointerdown", (event) => {
       if (event.button !== 0 || !event.isPrimary) return;
+      inertia = null;
       blockClick = false;
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, vx: 0, vy: 0 };
     });
     projectGrid.addEventListener("pointermove", (event) => {
       if (!drag || event.pointerId !== drag.id) return;
@@ -440,12 +455,35 @@
         projectGrid.setPointerCapture(event.pointerId);
         projectGrid.classList.add("is-dragging");
       }
+      // 최근의 방향 전환을 반영하면서 단일 포인터 이벤트의 속도 편차를 줄인다.
+      const dt = Math.max(1, event.timeStamp - drag.time);
+      const blend = 1 - Math.exp(-dt / 38);
+      drag.vx += (dx / dt - drag.vx) * blend;
+      drag.vy += (dy / dt - drag.vy) * blend;
+      drag.time = event.timeStamp;
       drag.x = event.clientX;
       drag.y = event.clientY;
       move(dx, dy);
     });
     const endDrag = (event) => {
       if (drag?.id !== event.pointerId) return;
+      if (blockClick && event.type === "pointerup" && !reducedMotion.matches) {
+        // 누른 채 멈췄다 놓으면 그대로 정지하고, 빠르게 던질 때만 속도 상한을 둔다.
+        const pause = Math.max(0, event.timeStamp - drag.time - 16);
+        const speed = Math.hypot(drag.vx, drag.vy);
+        const releaseSpeed = Math.min(speed * Math.max(0, 1 - pause / 90), 3.2, stepX * 0.0085);
+        if (releaseSpeed > 0.04) {
+          // 빠르게 던질수록 약 4초까지 길어진다. 속도가 세제곱으로 줄어 평균은 처음의 1/4이다.
+          const duration = 1350 + 2950 * (1 - Math.exp(-releaseSpeed / 1.1));
+          const distance = releaseSpeed * duration / 4;
+          inertia = {
+            start: performance.now(), duration, x: panX, y: panY,
+            dx: (drag.vx / speed) * distance / stepX,
+            dy: (drag.vy / speed) * distance / stepY,
+          };
+          if (!frame) frame = requestAnimationFrame(paint);
+        }
+      }
       drag = null;
       projectGrid.classList.remove("is-dragging");
     };
@@ -491,10 +529,12 @@
       for (const { target, boundingClientRect, isIntersecting } of entries) {
         if (!isIntersecting || boundingClientRect.top < innerHeight / 3 || target.matches(":focus-within")) continue;
         if (target.getAnimations().some((motion) => motion.id === "section-in")) continue;
-        const distance = Math.min(104, Math.max(60, innerHeight * .105));
+        // 첫 화면 바로 아래의 About과 Tools는 디졸브에 맞춰 짧게 올라온다.
+        const intro = target.parentElement.id === "about";
+        const distance = intro ? 24 : Math.min(104, Math.max(60, innerHeight * .105));
         target.animate(
           [{ opacity: 0, translate: `0 ${distance}px` }, { opacity: 1, translate: "0 0" }],
-          { id: "section-in", duration: 920, easing: "ease-in-out" },
+          { id: "section-in", duration: intro ? 600 : 920, easing: "ease-in-out" },
         );
       }
     });
@@ -502,159 +542,57 @@
     document.querySelectorAll(blocks).forEach((block) => observer.observe(block));
   };
 
-  const initializeGalleryScroll = () => {
-    const about = document.querySelector("#about");
-    const caption = document.querySelector(".gallery-caption");
-    let aboutTop;
-    let lastOffset = -1;
-    const updateDepth = () => {
-      const offset = Math.max(0, Math.min(aboutTop, window.scrollY));
-      if (offset === lastOffset) return;
-      lastOffset = offset;
-      if (!prefersReducedMotion) projectGrid.style.translate = `0 ${offset * 0.35}px`;
-
-      // About이 화면의 1/6에서 1/3까지 올라오는 동안 제목과 안내를 함께 지운다.
-      const fade = Math.max(0, Math.min(1, 6 * offset / aboutTop - 1));
-      caption.style.opacity = String(1 - fade * fade * (3 - 2 * fade));
-      caption.inert = fade === 1;
-    };
-    const measure = () => {
-      aboutTop = Math.round(about.getBoundingClientRect().top + window.scrollY);
-      lastOffset = -1;
-      updateDepth();
-    };
-    window.addEventListener("scroll", updateDepth, { passive: true });
-    window.addEventListener("pageshow", measure);
-    window.addEventListener("resize", measure);
-    measure();
-    if (prefersReducedMotion) return;
-
-    // About에 들어올 때만 정렬한다. 이미 정렬된 화면에서는 양쪽으로 자유롭게 나간다.
-    const shouldSnap = (from, to) =>
-      (from < aboutTop - 1 && to > from && to >= aboutTop / 3) ||
-      (from > aboutTop + 1 && to < from && to <= aboutTop + window.innerHeight / 3);
+  const initializeGalleryFade = () => {
+    const gallery = projectGrid.closest(".project-gallery");
+    let height;
+    let progress, target, previous;
     let frame = 0;
-    let target = 0;
-    let current = 0;
-    let previousTime = 0;
-    let snap = null;
-    let lastWheel = 0;
-    let nativeStart = null;
-    let settleTimer;
-    const cancel = () => {
+    const readProgress = () => Math.min(1, Math.max(0, (window.scrollY / height - 0.04) / 0.32));
+    const render = () => {
+      // 카드별 깊이와 회전은 유지하고, 캔버스와 제목을 하나의 화면으로 디졸브한다.
+      gallery.style.opacity = String(1 - progress * progress * (3 - 2 * progress));
+      const hidden = progress >= 0.98;
+      if (gallery.inert !== hidden) gallery.inert = hidden;
+    };
+    const tick = (now) => {
+      // 한 번에 구간을 지나가도 페이드 속도를 제한하고, 방향을 바꾸면 현재 밝기에서 이어간다.
+      const dt = Math.min(50, Math.max(0, now - previous));
+      previous = now;
+      const delta = target - progress;
+      const step = Math.min(dt / 500, Math.abs(delta) * (1 - Math.exp(-dt / 100)));
+      progress = Math.abs(delta) < 0.001 ? target : progress + Math.sign(delta) * step;
+      render();
+      frame = progress === target ? 0 : requestAnimationFrame(tick);
+    };
+    const update = () => {
+      target = readProgress();
+      if (frame || target === progress) return;
+      if (reducedMotion.matches) {
+        progress = target;
+        render();
+        return;
+      }
+      previous = performance.now();
+      frame = requestAnimationFrame(tick);
+    };
+    const restore = () => {
       cancelAnimationFrame(frame);
       frame = 0;
-      snap = null;
-      nativeStart = null;
-      clearTimeout(settleTimer);
+      height = projectGrid.clientHeight;
+      progress = target = readProgress();
+      render();
     };
-    // 기존 휠의 속도를 시작 기울기로 넘겨 정렬 중간에 멈칫하지 않게 한다.
-    const snapToAbout = () => {
-      const distance = aboutTop - current;
-      if (Math.abs(distance) <= 1) return;
-      const duration = 440 + 600 * Math.sqrt(Math.min(1, Math.abs(distance) / aboutTop));
-      const velocity = frame ? (target - current) / 145 : 0;
-      const slope = Math.max(0, Math.min(2.4, velocity * duration / distance));
-      snap = { from: current, start: performance.now(), direction: Math.sign(distance), duration, slope };
-      target = aboutTop;
-      if (!frame) frame = requestAnimationFrame(advance);
-    };
-    const advance = (now) => {
-      const elapsed = Math.max(1, now - previousTime);
-      previousTime = now;
-      if (snap) {
-        const t = Math.max(0, Math.min(1, (now - snap.start) / snap.duration));
-        const progress = t * t * (3 - 2 * t) + snap.slope * t * (1 - t) ** 2;
-        current = snap.from + (target - snap.from) * progress;
-      } else {
-        current += (target - current) * (1 - Math.exp(-elapsed / 145));
-      }
-      const finished = Math.abs(target - current) < 0.6;
-      window.scrollTo({ top: finished ? target : current, behavior: "instant" });
-      frame = finished ? 0 : requestAnimationFrame(advance);
-    };
-    window.addEventListener("wheel", (event) => {
-      if (event.defaultPrevented || !event.cancelable || event.ctrlKey || event.shiftKey ||
-        event.metaKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
-        document.querySelector("dialog[open]") || body.classList.contains("is-project-transitioning")) return;
-      if (nativeStart !== null) cancel();
-      const now = performance.now();
-      const direction = Math.sign(event.deltaY);
-      // 트랙패드의 남은 관성이 한 번의 제스처로 다음 섹션까지 넘기지 않도록 한다.
-      const momentum = now - lastWheel < 170 && Math.abs(event.deltaY) < 4;
-      lastWheel = now;
-      if (snap && direction === snap.direction && (frame || momentum)) {
-        event.preventDefault();
-        return;
-      }
-      if (snap) cancel();
-      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
-      if (!frame) {
-        current = target = window.scrollY;
-        previousTime = now;
-      }
-      const limit = root.scrollHeight - root.clientHeight;
-      const next = Math.max(0, Math.min(limit, target + event.deltaY * unit));
-      if (shouldSnap(target, next)) {
-        event.preventDefault();
-        snapToAbout();
-        return;
-      }
-      target = next;
-      if (!frame && current === target) return;
-      event.preventDefault();
-      if (!frame) frame = requestAnimationFrame(advance);
-    }, { passive: false });
-    for (const event of ["pointerdown", "keydown", "pagehide", "popstate", "hashchange"]) {
-      window.addEventListener(event, cancel, { passive: true });
-    }
-    // 모바일 주소창이 접히면서 발생하는 resize는 진행 중인 스와이프를 취소하지 않는다.
-    window.addEventListener("resize", () => { if (frame) cancel(); });
-
-    // 첫 화면의 두 About 링크도 휠과 같은 속도로 이동한다.
-    document.querySelectorAll('a[href="#about"]').forEach((link) => {
-      link.addEventListener("click", (event) => {
-        if (!isPlainClick(event) || window.scrollY >= aboutTop - 1) return;
-        event.preventDefault();
-        cancel();
-        if (location.hash !== "#about") history.pushState(null, "", "#about");
-        about.focus({ preventScroll: true });
-        current = window.scrollY;
-        snapToAbout();
-      });
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) restore();
     });
-
-    // 터치와 키보드는 기본 스크롤이 끝날 때만 보정한다.
-    let touching = false;
-    const settle = () => {
-      if (touching || nativeStart === null) return;
-      clearTimeout(settleTimer);
-      settleTimer = setTimeout(() => {
-        const from = nativeStart;
-        nativeStart = null;
-        if (shouldSnap(from, window.scrollY) && Math.abs(window.scrollY - aboutTop) < aboutTop) {
-          current = window.scrollY;
-          snapToAbout();
-        }
-      }, 70);
-    };
-    window.addEventListener("keydown", (event) => {
-      if (!event.defaultPrevented && ["ArrowDown", "ArrowUp", "PageDown", "PageUp", " "].includes(event.key)) {
-        nativeStart = window.scrollY;
-        settle();
-      }
+    // 모바일 주소창이 접혀도 진행 중인 페이드는 그대로 이어간다.
+    window.addEventListener("resize", () => {
+      height = projectGrid.clientHeight;
+      update();
     });
-    window.addEventListener("touchstart", (event) => {
-      touching = true;
-      nativeStart = event.touches.length === 1 ? window.scrollY : null;
-    }, { passive: true });
-    const endTouch = () => {
-      touching = false;
-      settle();
-    };
-    window.addEventListener("touchend", endTouch, { passive: true });
-    window.addEventListener("touchcancel", endTouch, { passive: true });
-    window.addEventListener("scroll", settle, { passive: true });
+    reducedMotion.addEventListener("change", restore);
+    restore();
   };
 
   const initializeChannelWave = (wave) => {
@@ -685,7 +623,6 @@
     if (!cards.length) return;
     const controls = slider.querySelector(".calmato-video-controls");
     const count = slider.querySelector(".channel-count");
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const pageSize = () => Number(getComputedStyle(slider).getPropertyValue("--videos-per-page")) || 1;
     const number = (n) => String(n).padStart(2, "0");
     let size = pageSize();
