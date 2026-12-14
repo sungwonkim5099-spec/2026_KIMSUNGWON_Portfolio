@@ -1,37 +1,37 @@
-# 프로젝트 추가 방법
+# 프로젝트 편집 가이드
 
-1. 썸네일 이미지를 `assets/works/` 폴더에 넣습니다.
+## 목록에 추가하기
 
-2. `projects.js`에 항목을 하나 추가합니다.
+1. 썸네일을 `assets/works/previews/`에 넣습니다.
+2. `projects.js`의 `projectSource`에 항목을 추가합니다. 배열 순서로 번호가 정해지며 상세 화면의 오른쪽 메뉴는 제목순으로 정렬됩니다.
+3. 기존 상세 폴더를 복사해 `href`와 같은 경로에 두고, `index.html`의 `body`에 있는 `data-project`를 새 `slug`와 일치시킵니다. 페이지 제목, 설명, 역할, 기간, 기여도와 이미지를 교체합니다.
 
 ```js
 {
+  slug: "project-name",
   title: "Project Name",
-  description: "UX/UI· Responsive Web",
-  image: "assets/works/project-name.jpg",
-  imageAlt: "Project Name project preview",
+  duration: "2026.01 – 2026.03",
+  description: "UX/UI",
+  projectType: "Responsive Web",
+  projectOwnership: "PERSONAL PROJECT",
+  image: "assets/works/previews/project-name.jpg",
   href: "project-name/",
-}
+},
 ```
 
-3. 상세 페이지가 필요한 프로젝트는 `brand-new-day/` 폴더를 복사해서 새 폴더명을 만듭니다.
+`alternate`에 다른 이미지 경로를 추가하면 첫 화면의 반복 카드에도 사용할 수 있습니다. 외부 프로젝트는 `href`에 전체 주소를 입력하고 `external: true`와 `sequence: false`를 설정합니다.
 
-예시:
+## 상세 이미지와 바로가기
 
-```txt
-brand-new-day/ -> calmato/
+`.project-image-stack` 안에 이미지를 표시할 순서대로 넣습니다. 로딩 중에도 스크롤 도착 지점이 유지되도록 원본의 가로와 세로 크기를 적습니다.
+
+```html
+<figure class="project-image-frame" id="system" data-chapter="Design System">
+  <img src="../assets/project-name/system.jpg" alt="브랜드 색상과 서체"
+    width="1920" height="1080" loading="lazy">
+</figure>
 ```
 
-4. 아직 상세 페이지가 없으면 `href`를 임시로 홈 섹션에 연결할 수 있습니다.
-
-```js
-href: "#visual"
-```
-
-5. 외부 링크로 보내고 싶으면 전체 URL을 넣으면 됩니다.
-
-```js
-href: "https://example.com"
-```
-
-이제 `works/index.html`은 직접 수정하지 않아도 됩니다. 프로젝트 추가/순서 변경은 `projects.js`에서만 관리합니다.
+- 상단 목차는 `id`와 `data-chapter`가 있는 이미지에서 자동으로 생성됩니다. 같은 페이지에서 `id`는 한 번만 사용합니다.
+- 버튼을 다른 이미지로 옮길 때는 두 속성을 함께 옮깁니다. 바로가기가 필요 없는 이미지는 두 속성을 생략합니다.
+- 외부 데모는 `calmato-dashboard/index.html`처럼 이미지 안의 링크에 `data-shortcut="View Demo"`를 지정합니다. 이미지와 상단 목차가 같은 주소를 사용합니다.
