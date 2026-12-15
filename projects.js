@@ -1,8 +1,8 @@
-// Source order is display order. Add future projects at the top; sequence numbers are derived below.
+// 배열 순서는 상세 번호와 푸터에 사용한다. Project Index는 시작일순으로 별도 정렬한다.
 const projectSource = [
   {
     slug: "calmato-dashboard",
-    duration: "2026.11.01 – 2026.12.14",
+    duration: "2026.11.01 - 2026.12.14",
     title: "Calmato Dashboard",
     description: "UX/UI",
     projectType: "Internal Tool",
@@ -13,19 +13,18 @@ const projectSource = [
   },
   {
     slug: "ace",
-    duration: "2026.07.04 – 2026.07.26",
+    duration: "2026.07.04 - 2026.07.26",
     title: "ACE",
     description: "Brand Identity",
     projectType: "Personal Brand Identity",
     team: "Solo",
     image: "assets/works/previews/ace.jpg",
-    alternate: "assets/nav-logo.svg",
-    alternateMark: "ace",
+    alternate: "assets/works/previews/ace-matchbook.jpg",
     href: "ace/",
   },
   {
     slug: "brand-new-day",
-    duration: "2026.08.01 – 2026.08.09",
+    duration: "2026.08.01 - 2026.08.09",
     title: "Brand New Day",
     description: "UX/UI",
     projectType: "Promotional Web",
@@ -36,7 +35,7 @@ const projectSource = [
   },
   {
     slug: "calmato",
-    duration: "2026.01 – 2026.03",
+    duration: "2026.01 - 2026.03",
     title: "Calmato",
     description: "UX/UI",
     projectType: "Responsive Web UX/UI Design",
@@ -47,7 +46,7 @@ const projectSource = [
   },
   {
     slug: "calmato-youtube",
-    duration: "2024.06.25 – 현재",
+    duration: "2024.06.25 - 현재",
     title: "Calmato",
     description: "YouTube",
     projectType: "YouTube",
@@ -59,7 +58,7 @@ const projectSource = [
   },
   {
     slug: "beerby",
-    duration: "2025.10 – 2026.01",
+    duration: "2025.10 - 2026.01",
     title: "Beerby",
     description: "UX/UI",
     projectType: "Mobile App UX/UI Design",
@@ -70,7 +69,7 @@ const projectSource = [
   },
   {
     slug: "onthetrip",
-    duration: "2024.06 – 2024.09",
+    duration: "2024.06 - 2024.09",
     title: "On The Trip",
     description: "UX/UI",
     projectType: "Mobile App UX/UI Design",
@@ -81,7 +80,7 @@ const projectSource = [
   },
   {
     slug: "zippo",
-    duration: "2023.07 – 2023.11",
+    duration: "2023.07 - 2023.11",
     title: "Zippo X Old School",
     description: "Package",
     projectType: "Package · Graphic Design",
@@ -92,7 +91,7 @@ const projectSource = [
   },
   {
     slug: "철거병단",
-    duration: "2025.06 – 2025.08",
+    duration: "2025.06 - 2025.08",
     title: "철거병단",
     description: "Brand Identity",
     projectType: "Brand Identity · Graphic Design",
@@ -103,7 +102,7 @@ const projectSource = [
   },
   {
     slug: "unsplash",
-    duration: "2026.06.04 – 현재",
+    duration: "2026.06.04 - 현재",
     title: "Unsplash",
     description: "Photography",
     projectType: "Photography Archive",

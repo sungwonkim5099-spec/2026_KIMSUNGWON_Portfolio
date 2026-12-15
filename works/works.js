@@ -9,70 +9,61 @@
 
   if (worksCloseEntry) root.classList.add("is-works-close-entry");
 
-  const initializeWorksProjectTransition = () => {
-    if (reducedMotion.matches) {
-      return (href, view) => {
-        rememberEntry(new URL(href, location.href), view);
-        return false;
-      };
-    }
+  const smoothstep = (t) => t * t * (3 - 2 * t);
 
+  const initializeWorksProjectTransition = () => {
+    const duration = 1560;
     const overlay = document.createElement("div");
     overlay.className = "project-transition-loader";
+    overlay.style.setProperty("--project-transition-loader-duration", `${duration}ms`);
     overlay.setAttribute("aria-hidden", "true");
     overlay.innerHTML = `
       <div class="project-transition-loader-mark">
-        <svg class="project-transition-loader-ring" viewBox="0 0 72 72" aria-hidden="true">
-          <circle cx="36" cy="36" r="32"></circle>
+        <svg class="project-transition-brush" viewBox="0 0 104 104" aria-hidden="true">
+          <mask id="brush-reveal">
+            <!-- 굵은 획 앞에 가느다란 붓털이 서로 다른 길이로 닿는다. -->
+            <g fill="none" stroke="white" stroke-linecap="round" stroke-dashoffset="360">
+              <path d="M47 13.32 A39 39 0 1 1 39 15.23" pathLength="360"
+                stroke-width="10" stroke-dasharray="360 380"/>
+              <path d="M47.18 14.71 A37.6 37.6 0 1 1 39.47 16.55" pathLength="360"
+                stroke-width=".75" stroke-dasharray="370 380"/>
+              <path d="M47 13.32 A39 39 0 1 1 39 15.23" pathLength="360"
+                stroke-width="1.2" stroke-dasharray="372 380"/>
+              <path d="M46.82 11.88 A40.45 40.45 0 1 1 38.52 13.86" pathLength="360"
+                stroke-width=".6" stroke-dasharray="369 380"/>
+            </g>
+          </mask>
+          <image href="./assets/works/brush-ring.svg?v=2" width="104" height="104" mask="url(#brush-reveal)"/>
         </svg>
         <img src="./assets/nav-logo.svg" alt="">
       </div>
     `;
     document.body.append(overlay);
 
-    const ring = overlay.querySelector("circle");
-    let isRunning = false;
-    let fallbackTimer = 0;
+    let timer = 0;
 
     const reset = () => {
-      window.clearTimeout(fallbackTimer);
-      fallbackTimer = 0;
-      isRunning = false;
+      window.clearTimeout(timer);
+      timer = 0;
       overlay.classList.remove("is-active");
     };
-    window.addEventListener("pageshow", reset);
+    window.addEventListener("pagehide", reset);
 
     return (href, view) => {
-      if (isRunning) return true;
+      if (timer) return true;
 
       const destination = new URL(href, window.location.href);
       if (destination.origin !== window.location.origin) return false;
+      if (reducedMotion.matches) {
+        rememberEntry(destination, view);
+        return false;
+      }
 
-      isRunning = true;
-
-      let hasNavigated = false;
-      const navigate = () => {
-        if (hasNavigated) return;
-        hasNavigated = true;
-        window.clearTimeout(fallbackTimer);
-        ring?.removeEventListener("animationend", handleAnimationEnd);
+      overlay.classList.add("is-active");
+      timer = window.setTimeout(() => {
         rememberEntry(destination, view);
         window.location.assign(destination.href);
-      };
-      const handleAnimationEnd = (event) => {
-        if (event.target !== ring || event.animationName !== "projectTransitionLineDraw") return;
-
-        navigate();
-      };
-
-      ring?.addEventListener("animationend", handleAnimationEnd);
-      overlay.classList.add("is-active");
-
-      const durationToken = getComputedStyle(overlay)
-        .getPropertyValue("--project-transition-loader-duration")
-        .trim();
-      const duration = Number.parseFloat(durationToken) || 820;
-      fallbackTimer = window.setTimeout(navigate, duration + 180);
+      }, duration);
       return true;
     };
   };
@@ -119,15 +110,7 @@
         const source = alternate && project.alternate ? project.alternate : preview;
         image.src = source;
       }
-      if (alternate && project.alternateMark) {
-        media.dataset.mark = project.alternateMark;
-        const mark = document.createElement("span");
-        mark.className = "canvas-wordmark";
-        mark.append(image);
-        media.append(mark);
-      } else {
-        media.append(image);
-      }
+      media.append(image);
 
       const caption = document.createElement("span");
       caption.className = "work-caption";
@@ -170,8 +153,8 @@
     });
 
     const calmatoLinks = [
-      ["calmato-dashboard", "Calmato Dashboard", "제작 일정과 신청곡을 관리하는 내부 도구", "calmato-dashboard-favicon.svg"],
-      ["calmato", "Calmato Website", "구독자와 소통하는 브랜드 웹사이트", "calmato-website-favicon.svg"],
+      ["calmato-dashboard", "Dashboard", "콘텐츠 제작과 운영을 위한 워크스페이스", "calmato-dashboard-favicon.svg"],
+      ["calmato", "Website", "콘텐츠 소개와 브랜드 경험을 확장하는 웹사이트", "calmato-website-favicon.svg"],
     ];
     for (const [slug, title, subtitle, icon] of calmatoLinks) {
       const project = bySlug.get(slug);
@@ -181,12 +164,18 @@
       destinations.append(link);
     }
 
-    for (const project of projects) {
+    // YYYY.MM과 YYYY.MM.DD는 문자열 순서가 날짜 순서와 같다.
+    const startDate = ({ duration = "" }) => duration.split(" ", 1)[0];
+    const archiveProjects = [...projects].sort((a, b) =>
+      Number(a.slug === "unsplash") - Number(b.slug === "unsplash") ||
+      startDate(b).localeCompare(startDate(a))
+    );
+    for (const project of archiveProjects) {
       const link = createLink(project, "archive-link");
       link.dataset.category = project.category;
       const duration = document.createElement("span");
       duration.className = "work-duration";
-      duration.textContent = project.duration || "—";
+      duration.textContent = project.duration || "-";
       link.querySelector(".work-caption").append(duration);
       archive.append(link);
     }
@@ -565,8 +554,6 @@
 
     return { position: () => ({ x: panX, y: panY }) };
   };
-
-  const smoothstep = (t) => t * t * (3 - 2 * t);
 
   const initializeGalleryFade = (about) => {
     const gallery = projectGrid.closest(".project-gallery");

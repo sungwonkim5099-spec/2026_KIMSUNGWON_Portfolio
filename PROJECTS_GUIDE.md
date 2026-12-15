@@ -10,7 +10,7 @@
 {
   slug: "project-name",
   title: "Project Name",
-  duration: "2026.01 – 2026.03",
+  duration: "2026.01 - 2026.03",
   description: "UX/UI",
   projectType: "Responsive Web",
   team: "Solo",
@@ -18,6 +18,8 @@
   href: "project-name/",
 },
 ```
+
+Project Index는 `duration`의 시작일을 기준으로 최신순으로 정렬하고 Unsplash는 맨 아래에 표시합니다. 날짜는 `YYYY.MM` 또는 `YYYY.MM.DD` 형식으로 적고, 시작일과 종료일 사이는 ` - `로 구분합니다.
 
 상세 화면의 `TEAM` 항목은 `team`에서 수정합니다. 개인 작업은 `Solo`, 팀 작업은 `1 Designer · 1 Developer`처럼 본인을 포함한 역할별 인원수를 적습니다.
 
