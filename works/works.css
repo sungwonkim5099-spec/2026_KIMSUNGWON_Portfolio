@@ -133,11 +133,6 @@ body.works-page::before {
   isolation: isolate;
 }
 
-.works-page {
-  --project-transition-overlay-bg: rgba(6, 6, 6, 0.55);
-  --project-transition-overlay-blur: 15px;
-}
-
 .project-transition-loader {
   position: fixed;
   inset: 0;
@@ -147,20 +142,12 @@ body.works-page::before {
   overflow: hidden;
   visibility: hidden;
   pointer-events: none;
-  opacity: 0;
-  background: var(--project-transition-overlay-bg);
-  -webkit-backdrop-filter: blur(var(--project-transition-overlay-blur)) saturate(0.78);
-  backdrop-filter: blur(var(--project-transition-overlay-blur)) saturate(0.78);
-  transition:
-    opacity 320ms ease-in-out,
-    visibility 0s linear 180ms;
+  background: #000;
 }
 
 .project-transition-loader.is-active {
   visibility: visible;
   pointer-events: auto;
-  opacity: 1;
-  transition-delay: 0s;
 }
 
 .project-transition-loader-mark {
@@ -207,8 +194,8 @@ body.works-page::before {
 }
 
 @keyframes mark-fade {
-  0%, 86% { opacity: 1; }
-  100% { opacity: 0; }
+  0%, 100% { opacity: 0; }
+  12%, 86% { opacity: 1; }
 }
 
 .project-grid {
