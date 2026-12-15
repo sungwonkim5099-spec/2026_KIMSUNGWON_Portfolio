@@ -569,13 +569,15 @@
   const initializeGalleryFade = () => {
     const gallery = projectGrid.closest(".project-gallery");
     const mobile = window.matchMedia("(max-width: 833px), (pointer: coarse)");
+    // About이 올라오는 동안 첫 화면의 1/4부터 3/4까지 서서히 사라진다.
+    const fadeStart = 0.25;
+    const fadeEnd = 0.75;
     let height;
     let progress, target, previous;
     let frame = 0;
     const readProgress = () => {
-      // 터치 스크롤은 한 번에 지나가는 거리가 길어 화면의 절반까지 디졸브를 펼친다.
-      const range = mobile.matches ? 0.46 : 0.32;
-      return Math.min(1, Math.max(0, (window.scrollY / height - 0.04) / range));
+      const scrollRatio = window.scrollY / height;
+      return Math.min(1, Math.max(0, (scrollRatio - fadeStart) / (fadeEnd - fadeStart)));
     };
     const render = () => {
       // 카드별 깊이와 회전은 유지하고, 캔버스와 제목을 하나의 화면으로 디졸브한다.
