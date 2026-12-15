@@ -150,7 +150,6 @@
 
   // 상세에서 복귀할 때 스크롤 위치를 계산하기 전에 앨범 높이를 먼저 확보한다.
   renderBatch();
-  portfolioMotion.observe(grid.querySelectorAll("button"));
   document.addEventListener("DOMContentLoaded", () => {
     for (const cover of document.querySelectorAll("[data-photo-cover]")) {
       covers.set(cover, null);

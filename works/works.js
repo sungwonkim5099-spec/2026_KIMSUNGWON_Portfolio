@@ -258,11 +258,11 @@
     initializeChannelSlider(main.querySelector(".channel-slider"));
     // 영상 미리보기가 높이를 차지한 다음에 푸터까지 원래 위치를 복원한다.
     if (worksCloseEntry && saved) window.scrollTo({ top: saved.scroll, behavior: "instant" });
-    initializeGalleryFade();
-    // 세로로 길어지는 모바일 목록은 각 카드가 화면에 들어올 때 따로 보여 준다.
-    portfolioMotion.observe(document.querySelectorAll(`
-      .works-content > section > :not(.archive-list, .selected-projects, .album-grid, .sr-only),
-      .selected-link, .archive-link, .footer-inner > *
+    initializeGalleryFade(main.querySelector("#about"));
+    // 모바일에서 길어지는 목록은 행별로, 페이지 끝에서 멈추는 푸터는 한 덩어리로 전환한다.
+    initializeSectionFades(document.querySelectorAll(`
+      .works-content > section:not(#about) > :not(.archive-list, .selected-projects, .album-grid, .sr-only),
+      .selected-link, .archive-link, .album-grid > button, .footer-inner
     `));
 
     // 상세 페이지 복귀나 섹션 바로가기에는 첫 방문 안내를 다시 띄우지 않는다.
@@ -566,10 +566,14 @@
     return { position: () => ({ x: panX, y: panY }) };
   };
 
-  const initializeGalleryFade = () => {
+  const smoothstep = (t) => t * t * (3 - 2 * t);
+
+  const initializeGalleryFade = (about) => {
     const gallery = projectGrid.closest(".project-gallery");
+    // 바로가기의 기준인 #about과 #intro는 고정하고 안쪽 콘텐츠만 움직인다.
+    const introContent = about.querySelectorAll(".profile-bio > *, .profile-tools");
     const mobile = window.matchMedia("(max-width: 833px), (pointer: coarse)");
-    // About이 올라오는 동안 첫 화면의 1/4부터 3/4까지 서서히 사라진다.
+    // 첫 화면의 1/4부터 3/4까지 갤러리와 About·Tools를 함께 전환한다.
     const fadeStart = 0.25;
     const fadeEnd = 0.75;
     let height;
@@ -580,8 +584,14 @@
       return Math.min(1, Math.max(0, (scrollRatio - fadeStart) / (fadeEnd - fadeStart)));
     };
     const render = () => {
-      // 카드별 깊이와 회전은 유지하고, 캔버스와 제목을 하나의 화면으로 디졸브한다.
-      gallery.style.opacity = String(1 - progress * progress * (3 - 2 * progress));
+      const blend = smoothstep(progress);
+      gallery.style.opacity = String(1 - blend);
+      about.style.opacity = String(blend);
+      about.style.pointerEvents = progress <= 0.02 ? "none" : "";
+      const lift = reducedMotion.matches ? 0 : Math.min(height * 0.06, 48) * (1 - blend);
+      for (const item of introContent) {
+        item.style.transform = lift ? `translateY(${lift}px)` : "";
+      }
       const hidden = progress >= 0.98;
       if (gallery.inert !== hidden) gallery.inert = hidden;
     };
@@ -614,6 +624,12 @@
       progress = target = readProgress();
       render();
     };
+    // 탭 키로 아직 흐린 버튼에 진입하면 소개 영역을 읽을 수 있는 위치로 옮긴다.
+    about.addEventListener("focusin", (event) => {
+      if (event.target !== about && progress < 0.5 && event.target.matches(":focus-visible")) {
+        about.scrollIntoView({ block: "start" });
+      }
+    });
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("pageshow", (event) => {
       if (event.persisted) restore();
@@ -625,6 +641,78 @@
     });
     reducedMotion.addEventListener("change", restore);
     restore();
+  };
+
+  const initializeSectionFades = (targets) => {
+    const items = Array.from(targets, (element) => ({ element, position: 0 }));
+    let frame = 0;
+    let previous = 0;
+
+    const update = () => {
+      if (!frame && !reducedMotion.matches) {
+        previous = performance.now();
+        frame = requestAnimationFrame(render);
+      }
+    };
+
+    const render = (now) => {
+      frame = 0;
+      const height = window.innerHeight;
+      const scroll = window.scrollY;
+      const entry = Math.min(height * 0.28, 260);
+      const exit = Math.min(height * 0.2, 140);
+      const focused = document.activeElement;
+      const keyboard = focused?.matches(":focus-visible");
+      // 레이아웃이 바뀐 직후에는 새 위치에 맞추고 스크롤 중에만 부드럽게 따라간다.
+      const ease = now === undefined ? 1 : 1 - Math.exp(-Math.max(0, now - previous) / 65);
+      previous = now;
+      let moving = false;
+
+      for (const item of items) {
+        const { element, top, bottom } = item;
+        // 아래쪽은 양수, 위쪽은 음수로 두어 방향을 바꿔도 같은 곡선을 되짚는다.
+        const lower = Math.max(0, 1 - (height + scroll - top) / entry);
+        const upper = Math.max(0, 1 - (bottom - scroll) / exit);
+        const show = reducedMotion.matches || (keyboard && element.contains(focused));
+        const target = show ? 0 : Math.max(-1, Math.min(1, lower - upper));
+        if (ease !== 1 && item.position === target) continue;
+        const delta = target - item.position;
+        if (ease === 1 || Math.abs(target) === 1 || Math.abs(delta) < 0.001) {
+          item.position = target;
+        } else {
+          item.position += delta * ease;
+          moving = true;
+        }
+        const fade = smoothstep(Math.abs(item.position));
+        const shift = Math.sign(item.position) * fade * Math.min(height * 0.06, 48);
+        element.style.opacity = fade ? String(1 - fade) : "";
+        element.style.transform = shift ? `translateY(${shift}px)` : "";
+      }
+      if (moving) frame = requestAnimationFrame(render);
+    };
+
+    // 필터, 열 수, 언어가 바뀌면 이동 효과를 제외한 문서상의 위치를 다시 잰다.
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      for (const item of items) {
+        let top = 0;
+        for (let node = item.element; node; node = node.offsetParent) top += node.offsetTop;
+        item.top = top;
+        item.bottom = top + item.element.offsetHeight;
+      }
+      render();
+    };
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(document.querySelector(".works-content"));
+    for (const { element } of items) sizes.observe(element);
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", measure);
+    window.addEventListener("pageshow", measure);
+    document.addEventListener("focusin", update);
+    document.addEventListener("focusout", update);
+    reducedMotion.addEventListener("change", measure);
+    measure();
   };
 
   const initializeChannelWave = (wave) => {

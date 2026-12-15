@@ -40,7 +40,8 @@ const portfolioMotion = (() => {
     active.get(target)?.cancel();
     const motion = target.animate([
       { opacity, translate: `${x}px ${y}px` },
-      { opacity: 1, translate: "0 0" },
+      // 필터나 사진 전환이 끝나면 현재 스크롤 위치에 맞는 밝기로 이어진다.
+      { translate: "0 0" },
     ], { duration, delay, easing: "ease-in-out", fill: "backwards" });
     active.set(target, motion);
     motion.onfinish = motion.oncancel = () => {
@@ -60,8 +61,6 @@ const portfolioMotion = (() => {
       if (target.matches(".project-image-frame")) {
         // 이어진 상세 이미지 사이에 틈이 생기지 않게 밝기만 바꾼다.
         enter(target, { y: 0, opacity: .58, duration: 460 });
-      } else if (target.closest("#about")) {
-        enter(target, { y: 24, duration: 600 });
       } else {
         const mobile = innerWidth < 834;
         const distance = Math.min(mobile ? 46 : 104, innerHeight * .105);
