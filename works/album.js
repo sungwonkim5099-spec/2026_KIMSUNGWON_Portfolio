@@ -79,8 +79,10 @@
   const detail = viewer.querySelector(".photo-detail");
   const link = viewer.querySelector("figcaption a");
   let current = 0;
+  let touch = null;
 
   const showPhoto = (index) => {
+    const direction = viewer.open ? Math.sign(index - current) : 0;
     current = (index + order.length) % order.length;
     const item = order[current];
     title.textContent = item.title;
@@ -88,6 +90,7 @@
     link.href = item.url;
     photo.alt = item.title;
     photo.src = item.preview;
+    if (direction) portfolioMotion.enter(photo, { x: direction * 24, y: 0, duration: 300 });
     // 확대했을 때만 확대 사진을 로드하고, 빠르게 넘겼을 때 이전 사진이 나타나지 않게 한다.
     const original = new Image();
     original.onload = () => {
@@ -96,30 +99,39 @@
     original.src = item.src;
   };
 
-  const renderBatch = () => {
-    const buttons = order.slice(offset, offset + batchSize).map((item, index) => {
+  const renderBatch = (refresh = false) => {
+    const batch = order.slice(offset, offset + batchSize);
+    // 같은 버튼을 재사용해 셔플할 때마다 스크롤 관찰 대상을 새로 만들지 않는다.
+    while (grid.childElementCount < batch.length) {
+      const index = grid.childElementCount;
       const button = document.createElement("button");
       button.type = "button";
       button.setAttribute("aria-haspopup", "dialog");
-      button.setAttribute("aria-label", [item.title, item.detail].filter(Boolean).join(" · "));
       const thumbnail = document.createElement("img");
       thumbnail.alt = "";
       thumbnail.loading = "lazy";
       thumbnail.decoding = "async";
-      thumbnail.src = item.preview;
       button.append(thumbnail);
       button.addEventListener("click", () => {
         showPhoto(offset + index);
         viewer.showModal();
       });
-      return button;
+      grid.append(button);
+    }
+    [...grid.children].forEach((button, index) => {
+      const item = batch[index];
+      button.hidden = !item;
+      if (!item) return;
+      button.setAttribute("aria-label", [item.title, item.detail].filter(Boolean).join(" · "));
+      button.firstElementChild.src = item.preview;
+      if (refresh) portfolioMotion.enter(button, { delay: index * 22 });
     });
-    grid.replaceChildren(...buttons);
     document.querySelector("[data-album-status]").textContent =
-      `사진 ${photos.length}장 중 ${offset + 1}–${offset + buttons.length}번째 사진`;
+      `사진 ${photos.length}장 중 ${offset + 1}–${offset + batch.length}번째 사진`;
   };
 
-  document.querySelector("[data-refresh-album]").addEventListener("click", () => {
+  const refreshButton = document.querySelector("[data-refresh-album]");
+  refreshButton.addEventListener("click", () => {
     const previous = order.slice(offset, offset + batchSize);
     offset += batchSize;
     if (offset >= order.length) {
@@ -127,12 +139,18 @@
       order = next.concat(shuffle(order.filter((item) => !next.includes(item))));
       offset = 0;
     }
-    renderBatch();
+    renderBatch(true);
+    if (!portfolioMotion.reduced.matches) {
+      refreshButton.querySelector("svg").animate(
+        [{ rotate: "0deg" }, { rotate: "-360deg" }], { duration: 500, easing: "ease-in-out" }
+      );
+    }
     assignCovers([...covers.keys()]);
   });
 
   // 상세에서 복귀할 때 스크롤 위치를 계산하기 전에 앨범 높이를 먼저 확보한다.
   renderBatch();
+  portfolioMotion.observe(grid.querySelectorAll("button"));
   document.addEventListener("DOMContentLoaded", () => {
     for (const cover of document.querySelectorAll("[data-photo-cover]")) {
       covers.set(cover, null);
@@ -147,21 +165,27 @@
   viewer.addEventListener("click", (event) => {
     if (event.target === viewer) viewer.close();
   });
-  viewer.addEventListener("close", () => photo.removeAttribute("src"));
+  viewer.addEventListener("close", () => {
+    if (!viewer.open) photo.removeAttribute("src");
+    touch = null;
+  });
   viewer.addEventListener("keydown", (event) => {
     if (event.key === "ArrowLeft") showPhoto(current - 1);
     if (event.key === "ArrowRight") showPhoto(current + 1);
   });
 
-  let touch = null;
-  photo.addEventListener("touchstart", (event) => {
-    touch = event.touches.length === 1 ? event.touches[0] : null;
+  viewer.addEventListener("touchstart", (event) => {
+    touch = event.touches.length === 1 && !event.target.closest("a, button") ? event.touches[0] : null;
   }, { passive: true });
-  photo.addEventListener("touchend", (event) => {
+  viewer.addEventListener("touchcancel", () => { touch = null; }, { passive: true });
+  viewer.addEventListener("touchend", (event) => {
     if (!touch) return;
     const dx = event.changedTouches[0].clientX - touch.clientX;
     const dy = event.changedTouches[0].clientY - touch.clientY;
     touch = null;
-    if (Math.abs(dx) > Math.max(40, Math.abs(dy) * 1.25)) showPhoto(current + (dx < 0 ? 1 : -1));
-  }, { passive: true });
+    if (Math.abs(dx) > Math.max(36, Math.abs(dy) * 1.25)) {
+      if (event.cancelable) event.preventDefault();
+      showPhoto(current + (dx < 0 ? 1 : -1));
+    }
+  });
 })();

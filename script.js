@@ -31,12 +31,91 @@ const portfolioNavigation = (() => {
   return { entry: readEntry(), rememberEntry, isPlainClick };
 })();
 
+// 스크롤로 들어오는 항목과 탭으로 교체되는 콘텐츠의 모션을 한 곳에서 관리한다.
+const portfolioMotion = (() => {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const active = new Map();
+  const enter = (target, { x = 0, y = 10, duration = 320, delay = 0, opacity = 0 } = {}) => {
+    if (reduced.matches || !target.animate) return;
+    active.get(target)?.cancel();
+    const motion = target.animate([
+      { opacity, translate: `${x}px ${y}px` },
+      { opacity: 1, translate: "0 0" },
+    ], { duration, delay, easing: "ease-in-out", fill: "backwards" });
+    active.set(target, motion);
+    motion.onfinish = motion.oncancel = () => {
+      if (active.get(target) === motion) active.delete(target);
+    };
+  };
+
+  reduced.addEventListener("change", () => {
+    if (reduced.matches) active.forEach((motion) => motion.cancel());
+  });
+
+  const observer = "IntersectionObserver" in window && new IntersectionObserver((entries) => {
+    for (const { target, boundingClientRect, isIntersecting } of entries) {
+      // 복귀한 화면, 이미 읽고 있는 영역, 직접 조작 중인 항목은 즉시 보여 준다.
+      if (!isIntersecting || boundingClientRect.top < innerHeight / 3 ||
+          active.has(target) || target.matches(":focus-within")) continue;
+      if (target.matches(".project-image-frame")) {
+        // 이어진 상세 이미지 사이에 틈이 생기지 않게 밝기만 바꾼다.
+        enter(target, { y: 0, opacity: .58, duration: 460 });
+      } else if (target.closest("#about")) {
+        enter(target, { y: 24, duration: 600 });
+      } else {
+        const mobile = innerWidth < 834;
+        const distance = Math.min(mobile ? 46 : 104, innerHeight * .105);
+        enter(target, { y: distance, duration: mobile ? 560 : 920 });
+      }
+    }
+  });
+
+  const observe = (items) => {
+    if (observer) items.forEach((item) => observer.observe(item));
+  };
+  return { enter, observe, reduced };
+})();
+
 // 홈과 상세에서 같은 휠 감속 곡선을 사용한다. 터치 스크롤은 브라우저에 맡긴다.
 (() => {
   const enabled = matchMedia("(min-width: 834px) and (prefers-reduced-motion: no-preference)");
   const viewer = document.querySelector(".photo-viewer");
+  const isHome = document.body.classList.contains("works-page");
   let active = true;
   let lenis;
+
+  if (isHome) {
+    const findSection = (hash) => {
+      const target = document.getElementById(hash.slice(1));
+      return target?.matches(".works-main section, #intro") ? target : null;
+    };
+
+    // 홈 안에서는 주소와 방문 기록을 바꾸지 않는다. 새 탭과 링크 복사에는 원래 href를 쓴다.
+    document.addEventListener("click", (event) => {
+      if (!portfolioNavigation.isPlainClick(event)) return;
+      const link = event.target.closest('a[href^="#"]:not([target]):not([download])');
+      if (!link) return;
+      const section = findSection(link.hash);
+      if (!section) return;
+      event.preventDefault();
+
+      // 화면 밖에서 비활성화된 갤러리 대신 상단 로고에 키보드 포커스를 둔다.
+      const focusTarget = section.id === "gallery" ? document.querySelector(".works-mark") : section;
+      focusTarget.focus({ preventScroll: true });
+      if (lenis) lenis.scrollTo(section);
+      else section.scrollIntoView({ block: "start" });
+    });
+
+    // 기존 북마크와 /about/ 등의 리디렉션은 섹션 위치를 잡은 뒤 주소에서 해시만 지운다.
+    const openBookmark = () => {
+      const section = findSection(location.hash);
+      if (!section) return;
+      section.scrollIntoView({ behavior: "instant" });
+      history.replaceState(history.state, "", location.pathname + location.search);
+    };
+    document.addEventListener("DOMContentLoaded", openBookmark, { once: true });
+    window.addEventListener("hashchange", openBookmark);
+  }
 
   const syncViewer = () => {
     if (viewer?.open) lenis?.stop();
@@ -57,7 +136,7 @@ const portfolioNavigation = (() => {
         lerp: 0.062,
         smoothWheel: true,
         syncTouch: false,
-        anchors: true,
+        anchors: !isHome,
         autoRaf: true,
         // 캔버스가 이미 처리한 가로 제스처는 페이지로 전달하지 않는다.
         virtualScroll: ({ event }) => !event.defaultPrevented,

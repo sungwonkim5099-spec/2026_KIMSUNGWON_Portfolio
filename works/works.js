@@ -5,7 +5,7 @@
   const body = document.body;
   const projects = window.PORTFOLIO_PROJECTS;
   const projectSequence = window.PORTFOLIO_PROJECT_SEQUENCE;
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const reducedMotion = portfolioMotion.reduced;
 
   if (worksCloseEntry) root.classList.add("is-works-close-entry");
 
@@ -201,8 +201,17 @@
         row.hidden = category !== "all" && row.dataset.category !== category;
       }
     };
+    const showResults = () => {
+      archive.querySelectorAll(".archive-link:not([hidden])").forEach((link, i) => {
+        portfolioMotion.enter(link, { y: 14, duration: 350, delay: Math.min(i, 5) * 25 });
+      });
+    };
     filters.forEach((button) => {
-      button.addEventListener("click", () => filterProjects(button.dataset.filter));
+      button.addEventListener("click", () => {
+        if (activeFilter === button.dataset.filter) return;
+        filterProjects(button.dataset.filter);
+        showResults();
+      });
     });
     if (saved?.filter && filters.some((button) => button.dataset.filter === saved.filter)) {
       filterProjects(saved.filter);
@@ -216,7 +225,11 @@
       }
     };
     options.forEach((button) => {
-      button.addEventListener("click", () => setLayout(button.dataset.view));
+      button.addEventListener("click", () => {
+        if (archive.dataset.layout === button.dataset.view) return;
+        setLayout(button.dataset.view);
+        showResults();
+      });
     });
     if (saved?.layout === "grid") setLayout("grid");
 
@@ -246,7 +259,11 @@
     // 영상 미리보기가 높이를 차지한 다음에 푸터까지 원래 위치를 복원한다.
     if (worksCloseEntry && saved) window.scrollTo({ top: saved.scroll, behavior: "instant" });
     initializeGalleryFade();
-    if (!reducedMotion.matches) initializeSectionReveals();
+    // 세로로 길어지는 모바일 목록은 각 카드가 화면에 들어올 때 따로 보여 준다.
+    portfolioMotion.observe(document.querySelectorAll(`
+      .works-content > section > :not(.archive-list, .selected-projects, .album-grid, .sr-only),
+      .selected-link, .archive-link, .footer-inner > *
+    `));
 
     // 상세 페이지 복귀나 섹션 바로가기에는 첫 방문 안내를 다시 띄우지 않는다.
     const hint = main.querySelector(".gallery-hint");
@@ -387,10 +404,13 @@
       height = projectGrid.clientHeight;
       radius = Math.max(640, Math.hypot(width, height) * 0.9);
       projectGrid.style.setProperty("--sphere-radius", `${radius}px`);
-      const narrow = width < 640;
-      const offset = narrow ? 0.44 : (width < 1000 ? 0 : 0.14);
-      const spacing = Math.max(186, Math.min(width * (narrow ? 0.48 : 0.32), 286));
-      const base = Math.min(Math.max(spacing, width * 0.254), Math.max(260, height * 0.59));
+      const landscape = width > height && height <= 520 && width < 1024;
+      const narrow = width < 640 && !landscape;
+      const offset = narrow ? 0.49 : (width < 1000 ? 0 : 0.14);
+      const spacing = narrow ? width * .51 : Math.max(186, Math.min(width * .32, 286));
+      let base = Math.min(Math.max(spacing, width * .254), Math.max(260, height * .59));
+      if (narrow) base = Math.min(width * .58, height * .42);
+      if (landscape) base = Math.min(base, height * .46);
       // 가장자리의 원근 압축을 고려해 카드가 화면을 완전히 벗어난 뒤 순환시킨다.
       stepX = Math.max(spacing, width * 0.285);
       for (const card of cards) {
@@ -407,15 +427,15 @@
         height * 1.23 + Math.max(...cards.map(card => card.height)) + 2,
       );
       stepY = cycle / rows;
-      const starts = narrow
-        ? [0.27, 0.36, 0.19, 0.33, 0.16]
-        : [0.22, height > width ? 0.2 : 0.33, 0.26, 0.47, 0.21];
+      let starts = [0.22, height > width ? 0.2 : 0.33, 0.26, 0.47, 0.21];
+      if (narrow) starts = [0.27, 0.36, 0.19, 0.29, 0.16];
+      if (landscape) starts = [0.24, 0.38, 0.31, 0.4, 0.28];
       lanes.forEach((lane, column) => {
         if (!lane.length) return;
         const gap = (cycle - totals[column]) / lane.length;
         let top = (starts[column] - 0.5) * height - lane[0].height / 2 + 22;
         for (const card of lane) {
-          card.posX = column - 2 + card.shift - offset;
+          card.posX = column - 2 + card.shift * (narrow ? .45 : 1) - offset;
           card.posY = (top + card.height / 2) / stepY;
           top += card.height + gap;
         }
@@ -544,26 +564,6 @@
     });
 
     return { position: () => ({ x: panX, y: panY }) };
-  };
-
-  const initializeSectionReveals = () => {
-    if (!("IntersectionObserver" in window) || !Element.prototype.animate) return;
-    // 제목과 콘텐츠가 아래에서 진입할 때만 실행한다. 복귀한 위치의 콘텐츠는 바로 보인다.
-    const observer = new IntersectionObserver((entries) => {
-      for (const { target, boundingClientRect, isIntersecting } of entries) {
-        if (!isIntersecting || boundingClientRect.top < innerHeight / 3 || target.matches(":focus-within")) continue;
-        if (target.getAnimations().some((motion) => motion.id === "section-in")) continue;
-        // 첫 화면 바로 아래의 About과 Tools는 디졸브에 맞춰 짧게 올라온다.
-        const intro = target.parentElement.id === "about";
-        const distance = intro ? 24 : Math.min(104, Math.max(60, innerHeight * .105));
-        target.animate(
-          [{ opacity: 0, translate: `0 ${distance}px` }, { opacity: 1, translate: "0 0" }],
-          { id: "section-in", duration: intro ? 600 : 920, easing: "ease-in-out" },
-        );
-      }
-    });
-    const blocks = ".works-content > section > :not(.archive-list), .archive-link, .footer-inner";
-    document.querySelectorAll(blocks).forEach((block) => observer.observe(block));
   };
 
   const initializeGalleryFade = () => {

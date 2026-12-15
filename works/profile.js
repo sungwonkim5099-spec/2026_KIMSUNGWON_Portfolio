@@ -4,16 +4,16 @@
   const birthDate = "1999-05-28";
   // 아이콘 출처: openai.svg는 Simple Icons v13, code.svg는 Devicon v2.16.0 (assets/works/devicon-LICENSE.txt)
   const tools = [
-    { name: "Illustrator",   level: null, adobe: "Ai" },
-    { name: "Photoshop",     level: null, adobe: "Ps" },
-    { name: "Premiere Pro",  level: null, adobe: "Pr" },
-    { name: "After Effects", level: null, adobe: "Ae" },
-    { name: "Lightroom",     level: null, adobe: "Lr" },
-    { name: "Audition",      level: null, adobe: "Au" },
-    { name: "Figma",         level: null, icon: "figma" },
-    { name: "ChatGPT",       level: null, icon: "openai" },
-    { name: "Midjourney",    level: null, icon: "midjourney" },
-    { name: "VS Code",       level: null, icon: "code" },
+    { name: "Illustrator",   use: "Vector art", level: null, adobe: "Ai" },
+    { name: "Photoshop",     use: "Retouching", level: null, adobe: "Ps" },
+    { name: "Premiere Pro",  use: "Video",      level: null, adobe: "Pr" },
+    { name: "After Effects", use: "Motion",     level: null, adobe: "Ae" },
+    { name: "Lightroom",     use: "Color",      level: null, adobe: "Lr" },
+    { name: "Audition",      use: "Audio",      level: null, adobe: "Au" },
+    { name: "Figma",         use: "UI design",  level: null, icon: "figma" },
+    { name: "ChatGPT",       use: "AI chat",    level: null, icon: "openai" },
+    { name: "Midjourney",    use: "AI images",  level: null, icon: "midjourney" },
+    { name: "VS Code",       use: "Coding",     level: null, icon: "code" },
   ];
 
   const about = document.querySelector("#about");
@@ -34,28 +34,32 @@
   const languages = about.querySelectorAll("[data-language]");
   languages.forEach((button) => {
     button.addEventListener("click", () => {
+      if (button.getAttribute("aria-pressed") === "true") return;
       languages.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
       for (const copy of about.querySelectorAll(".profile-copy")) {
         copy.hidden = copy.lang !== button.dataset.language;
+        if (!copy.hidden) portfolioMotion.enter(copy);
       }
     });
   });
 
-  const toolButton = ({ name, level, adobe, icon }) => {
+  const toolButton = ({ name, use, level, adobe, icon }) => {
     const value = Number.isFinite(level) ? Math.max(0, Math.min(100, level)) : null;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "tool";
     button.dataset.icon = adobe || icon;
     button.setAttribute("aria-expanded", "false");
-    button.setAttribute("aria-label", name + (value === null ? ", proficiency not set" : ", " + value + "%"));
-    button.style.setProperty("--level", (value ?? 0) + "%");
+    // 숙련도를 입력하기 전에는 빈 게이지 대신 도구의 용도를 보여 준다.
+    const detail = value === null ? use : value + "%";
+    button.setAttribute("aria-label", name + ", " + detail);
+    if (value !== null) button.style.setProperty("--level", detail);
     button.innerHTML = `
       <span class="tool-icon" aria-hidden="true">${adobe || `<img src="./assets/works/${icon}.svg" alt="">`}</span>
       <span class="tool-name">${name}</span>
       <span class="tool-meter" aria-hidden="true">
-        <span class="tool-track"></span>
-        <span>${value === null ? "—" : value + "%"}</span>
+        ${value === null ? "" : '<span class="tool-track"></span>'}
+        <span>${detail}</span>
       </span>`;
     // 터치에서도 게이지가 유지되도록 하고 다시 누르거나 포커스를 옮기면 닫는다.
     const close = () => button.setAttribute("aria-expanded", "false");

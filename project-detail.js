@@ -264,4 +264,5 @@
   initializeProjectDetailMetadata();
   initializeProjectClose();
   initializeProjectSwitcher();
+  portfolioMotion.observe(document.querySelectorAll(".project-image-frame:not(:first-child), .footer-inner > *"));
 })();
