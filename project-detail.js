@@ -54,19 +54,18 @@
     }
 
     const projectMeta = projectDetailHero.querySelector(".project-meta");
-    const projectType = currentProject.projectOwnership || currentProject.projectType;
-    if (projectMeta && projectType) {
-      const projectTypeItem = document.createElement("div");
-      projectTypeItem.className = "project-meta-item";
+    if (projectMeta && currentProject.team) {
+      const teamItem = document.createElement("div");
+      teamItem.className = "project-meta-item";
 
       const label = document.createElement("dt");
-      label.textContent = "PROJECT TYPE";
+      label.textContent = "TEAM";
 
       const value = document.createElement("dd");
-      value.textContent = projectType;
+      value.textContent = currentProject.team;
 
-      projectTypeItem.append(label, value);
-      projectMeta.append(projectTypeItem);
+      teamItem.append(label, value);
+      projectMeta.append(teamItem);
     }
   };
 

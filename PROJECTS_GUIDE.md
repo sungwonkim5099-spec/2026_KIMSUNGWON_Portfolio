@@ -13,11 +13,13 @@
   duration: "2026.01 – 2026.03",
   description: "UX/UI",
   projectType: "Responsive Web",
-  projectOwnership: "PERSONAL PROJECT",
+  team: "Solo",
   image: "assets/works/previews/project-name.jpg",
   href: "project-name/",
 },
 ```
+
+상세 화면의 `TEAM` 항목은 `team`에서 수정합니다. 개인 작업은 `Solo`, 팀 작업은 `1 Designer · 1 Developer`처럼 본인을 포함한 역할별 인원수를 적습니다.
 
 `alternate`에 다른 이미지 경로를 추가하면 첫 화면의 반복 카드에도 사용할 수 있습니다. 외부 프로젝트는 `href`에 전체 주소를 입력하고 `external: true`와 `sequence: false`를 설정합니다.
 
