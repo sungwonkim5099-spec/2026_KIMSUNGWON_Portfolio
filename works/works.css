@@ -481,6 +481,11 @@ body.works-page::before {
 .works-content > section + section { margin-top: var(--works-section-gap); }
 .works-content > #projects { margin-top: clamp(20px, 4vh, 48px); }
 
+/* 메뉴 이동 후 탭 순서는 유지하고 섹션 전체를 감싸는 테두리만 숨긴다. */
+.works-content > section[tabindex="-1"]:focus {
+  outline: 0;
+}
+
 .works-content section[id],
 .profile-bio {
   scroll-margin-top: calc(var(--safe-area-top) + var(--header-height) + 28px);
