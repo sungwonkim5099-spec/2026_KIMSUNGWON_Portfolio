@@ -153,10 +153,10 @@
     });
 
     const calmatoLinks = [
-      ["calmato-dashboard", "Dashboard", "콘텐츠 제작과 운영을 위한 워크스페이스", "calmato-dashboard-favicon.svg"],
-      ["calmato", "Website", "콘텐츠 소개와 브랜드 경험을 확장하는 웹사이트", "calmato-website-favicon.svg"],
+      ["calmato-dashboard", "콘텐츠 제작과 운영을 위한 워크스페이스", "calmato-dashboard-favicon.svg", "Dashboard"],
+      ["calmato", "콘텐츠 소개와 브랜드 경험을 확장하는 웹사이트", "calmato-website-favicon.svg"],
     ];
-    for (const [slug, title, subtitle, icon] of calmatoLinks) {
+    for (const [slug, subtitle, icon, title] of calmatoLinks) {
       const project = bySlug.get(slug);
       if (!project) continue;
       const link = createLink(project, "calmato-link", { title, icon: `assets/works/${icon}` });

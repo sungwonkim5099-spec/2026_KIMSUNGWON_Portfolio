@@ -4,6 +4,7 @@ const projectSource = [
     slug: "calmato-dashboard",
     duration: "2026.11.01 - 2026.12.14",
     title: "Calmato Dashboard",
+    switcherTitle: "Calmato - Dashboard",
     description: "UX/UI",
     projectType: "Internal Tool",
     team: "Solo",
@@ -36,7 +37,8 @@ const projectSource = [
   {
     slug: "calmato",
     duration: "2026.01 - 2026.03",
-    title: "Calmato",
+    title: "Calmato Web",
+    switcherTitle: "Calmato - Web",
     description: "UX/UI",
     projectType: "Responsive Web UX/UI Design",
     team: "1 Designer · 1 Developer",
@@ -47,7 +49,7 @@ const projectSource = [
   {
     slug: "calmato-youtube",
     duration: "2024.06.25 - 현재",
-    title: "Calmato",
+    title: "Calmato YouTube",
     description: "YouTube",
     projectType: "YouTube",
     image: "assets/works/youtube-calmato.png",

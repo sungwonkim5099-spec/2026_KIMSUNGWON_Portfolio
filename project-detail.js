@@ -175,7 +175,7 @@
       const link = document.createElement("a");
       link.href = new URL(project.href, homeUrl).href;
       link.style.setProperty("--order", index);
-      link.textContent = project.title;
+      link.textContent = project.switcherTitle ?? project.title;
       if (project === currentProject) link.setAttribute("aria-current", "page");
       list.append(link);
       return link;
