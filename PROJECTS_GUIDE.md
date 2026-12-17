@@ -36,6 +36,16 @@ Project Index는 `duration`의 시작일을 기준으로 최신순으로 정렬�
 </figure>
 ```
 
-- 상단 목차는 `id`와 `data-chapter`가 있는 이미지에서 자동으로 생성됩니다. 같은 페이지에서 `id`는 한 번만 사용합니다.
-- 버튼을 다른 이미지로 옮길 때는 두 속성을 함께 옮깁니다. 바로가기가 필요 없는 이미지는 두 속성을 생략합니다.
+- 상단 목차는 이미지 영역에서 `id`와 `data-chapter`가 있는 요소를 순서대로 읽어 만듭니다. 같은 페이지에서 `id`는 한 번만 사용합니다.
+- 버튼을 다른 이미지로 옮길 때는 두 속성을 함께 옮깁니다. 기존 공유 링크를 유지하면서 목차에서만 빼려면 `id`를 남깁니다.
 - 외부 데모는 `calmato-dashboard/index.html`처럼 이미지 안의 링크에 `data-shortcut="View Demo"`를 지정합니다. 이미지와 상단 목차가 같은 주소를 사용합니다.
+
+긴 이미지 중간으로 이동하려면 `img` 다음에 아래처럼 `span`을 넣습니다. `top`에는 원본 위에서부터 잰 거리와 전체 높이의 비율을 적습니다. Beerby의 픽업 주문은 높이 2,933px 중 1,885px에서 시작합니다.
+
+```html
+<figure class="project-image-frame">
+  <img src="../assets/beerby/15_beerby.jpg" alt="맥주 상세 정보와 픽업 주문 과정"
+    width="1920" height="2933" loading="lazy">
+  <span id="pickup" data-chapter="Pickup Flow" style="top: calc(1885 / 2933 * 100%)"></span>
+</figure>
+```

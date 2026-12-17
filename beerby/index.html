@@ -13,9 +13,9 @@
     >
     <link rel="stylesheet" href="../vendor/lenis-1.3.26/lenis.css">
     <link rel="stylesheet" href="../styles.css?v=20261215-mobile">
-    <link rel="stylesheet" href="../project-detail.css?v=20261215-mobile">
+    <link rel="stylesheet" href="../project-detail.css?v=20261218-chapters">
     <script defer src="../projects.js?v=20261214-flow"></script>
-    <script defer src="../script.js?v=20261215-mobile"></script>
+    <script defer src="../script.js?v=20261218-chapters"></script>
     <script defer src="../footer.js?v=20261214-inertia"></script>
     <script defer src="../project-detail.js?v=20261215-mobile"></script>
   </head>
@@ -29,7 +29,8 @@
               <h1 id="project-title">Beerby</h1>
             </div>
 
-            <p class="project-description">마시고 싶은 맥주를 가까운 곳에서 바로 찾을 수 있도록 만든 앱입니다. 맥주를 고른 뒤 주변 판매점을 확인하고 원하는 매장에서 픽업을 예약할 수 있습니다.</p>
+            <p class="project-description">사용자의 현재 위치를 기반으로 주변 매장과 판매처를 찾아주는 모바일 앱입니다.<br>
+              지도에서 매장별 정보와 판매 중인 맥주를 쉽게 비교하고, 원하는 매장에서 픽업까지 예약할 수 있도록 설계했습니다.</p>
           </div>
 
           <dl class="project-meta">
@@ -86,7 +87,7 @@
           <img src="../assets/beerby/09_beerby.jpg" alt="Beerby Project 09"
             width="1920" height="1080" loading="lazy">
         </figure>
-        <figure class="project-image-frame" id="system" data-chapter="Naming & Color">
+        <figure class="project-image-frame" id="system">
           <img src="../assets/beerby/10_beerby.jpg" alt="Beerby 이름과 앱 아이콘, 색상 체계"
             width="1920" height="1080" loading="lazy">
         </figure>
@@ -98,21 +99,23 @@
           <img src="../assets/beerby/12_beerby.jpg" alt="Beerby Project 12"
             width="3840" height="6480" loading="lazy">
         </figure>
-        <figure class="project-image-frame" id="explore" data-chapter="Explore">
+        <figure class="project-image-frame" id="explore">
           <img src="../assets/beerby/13_beerby.jpg" alt="취향과 조건에 맞춰 맥주를 검색하고 탐색하는 화면"
             width="1920" height="3660" loading="lazy">
         </figure>
-        <figure class="project-image-frame">
-          <img src="../assets/beerby/14_beerby.jpg" alt="Beerby Project 14"
+        <figure class="project-image-frame" id="styles" data-chapter="Beer Styles">
+          <img src="../assets/beerby/14_beerby.jpg" alt="스타일별로 맥주의 색과 맛을 비교하는 가이드"
             width="1920" height="2451" loading="lazy">
         </figure>
         <figure class="project-image-frame">
-          <img src="../assets/beerby/15_beerby.jpg" alt="Beerby Project 15"
+          <img src="../assets/beerby/15_beerby.jpg" alt="맥주 상세 정보와 제품 선택부터 매장 선택, 결제, 픽업 주문 완료까지의 과정"
             width="1920" height="2933" loading="lazy">
+          <span id="pickup" data-chapter="Pickup Flow" style="top: calc(1885 / 2933 * 100%)"></span>
         </figure>
-        <figure class="project-image-frame" id="pickup" data-chapter="Nearby">
+        <figure class="project-image-frame">
           <img src="../assets/beerby/16_beerby.jpg" alt="주변 맥주 판매처를 지도에서 찾는 화면"
             width="1920" height="2160" loading="lazy">
+          <span id="stores" data-chapter="Store Map" style="top: calc(1020 / 2160 * 100%)"></span>
         </figure>
         <figure class="project-image-frame">
           <img src="../assets/beerby/17_beerby.jpg" alt="Beerby Project 17"

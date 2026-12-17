@@ -152,11 +152,21 @@ body.project-page {
   }
 }
 
+.project-hero-copy { container-type: inline-size; }
+
 .project-shortcuts {
   display: flex;
   flex-wrap: wrap;
   gap: 0 clamp(14px, 1.6vw, 26px);
   margin: 18px 0 -7px;
+}
+
+@container (max-width: 500px) {
+  .project-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, max-content));
+    justify-items: start;
+  }
 }
 
 .project-shortcuts a {
@@ -176,6 +186,10 @@ body.project-page {
 
 .project-shortcuts a[target="_blank"]::after { content: "↗"; }
 
+[data-project="calmato-dashboard"] .project-shortcuts a[target="_blank"]::after {
+  color: #64e6bb;
+}
+
 .project-shortcuts a:is(:hover, :focus-visible) {
   color: #fff;
   text-decoration: underline;
@@ -193,7 +207,18 @@ body.project-page {
 }
 
 .project-image-stack > * { grid-column: 1 / -1; }
-.project-image-frame[data-chapter] { scroll-margin-top: var(--safe-area-top); }
+.project-image-stack [id] {
+  scroll-margin-top: var(--controls-height, var(--safe-area-top));
+}
+
+/* 긴 이미지 안의 목차 위치는 원본 높이에 대한 비율로 지정한다. */
+.project-image-frame > span[data-chapter] {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  pointer-events: none;
+}
+
 .project-image-frame:first-child { border-radius: 12px 12px 0 0; }
 .project-image-frame:last-child { border-radius: 0 0 12px 12px; }
 
@@ -209,6 +234,16 @@ body.project-page {
   width: calc(615 / 3414 * 100%);
   height: calc(113 / 1920 * 100%);
   border-radius: 3% / 16%;
+}
+
+/* 원본 버튼에 포함된 어두운 화살표만 착색하고 밝은 배경은 유지한다. */
+.dashboard-demo-link::after {
+  content: "";
+  position: absolute;
+  inset: 30% 8% 30% 85%;
+  background: #08745b;
+  mix-blend-mode: lighten;
+  pointer-events: none;
 }
 
 .dashboard-demo-link:focus-visible {
@@ -477,7 +512,6 @@ body.project-page {
 
   .project-switch-toggle::before { width: 34px; height: 34px; }
   .project-switch-toggle[aria-expanded="true"]::before { transform: scale(1.1); }
-  .project-image-frame[data-chapter] { scroll-margin-top: var(--controls-height); }
   .project-switcher {
     padding: var(--controls-height) var(--page-inset) max(16px, var(--safe-area-bottom));
     overflow-y: auto;

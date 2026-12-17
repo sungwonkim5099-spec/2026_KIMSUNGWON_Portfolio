@@ -135,7 +135,11 @@ const portfolioMotion = (() => {
         lerp: 0.062,
         smoothWheel: true,
         syncTouch: false,
-        anchors: !isHome,
+        // 긴 상세 페이지에서도 마지막 몇 픽셀을 따라가는 동안 다음 이동이 겹치지 않게 한다.
+        anchors: !isHome && {
+          duration: 1.2,
+          easing: (t) => 1 - (1 - t) ** 4,
+        },
         autoRaf: true,
         // 캔버스가 이미 처리한 가로 제스처는 페이지로 전달하지 않는다.
         virtualScroll: ({ event }) => !event.defaultPrevented,
