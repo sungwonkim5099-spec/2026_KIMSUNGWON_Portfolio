@@ -25,6 +25,6 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 홈과 상세의 데스크톱 스크롤은 `vendor/lenis-1.3.26/`에 포함된 Lenis를 사용합니다. 스크롤 속도와 감속 곡선은 `script.js`에서 함께 조정합니다.
 
-Tools는 한 줄에 4개씩 배치됩니다. `works/profile.js`에서 각 도구의 `level`이 `null`이면 탭할 때 `use`에 적힌 용도가 표시됩니다. `level`에 0~100 사이의 숫자를 넣으면 숙련도가 표시됩니다.
+Tools는 `works/profile.js`의 `toolGroups` 순서대로 세 분야에 각각 4개씩 배치됩니다. 각 도구의 `level`이 `null`이면 마우스를 올리거나 탭할 때 `use`에 적힌 용도가 표시됩니다. `level`에 0~100 사이의 숫자를 넣으면 숙련도가 표시됩니다.
 
 [프로젝트 편집 가이드](./PROJECTS_GUIDE.md)에 이미지 연결 방법을 정리했습니다. 기존 주소인 `/about/`, `/works/`, `/elsewhere/`는 홈의 해당 섹션으로 연결됩니다.

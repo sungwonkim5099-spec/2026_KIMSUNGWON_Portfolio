@@ -3,7 +3,7 @@ const projectSource = [
   {
     slug: "calmato-dashboard",
     duration: "2026.11.01 - 2026.12.14",
-    title: "Calmato Dashboard",
+    title: "Calmato - Dashboard",
     switcherTitle: "Calmato - Dashboard",
     description: "UX/UI",
     projectType: "Internal Tool",
@@ -37,7 +37,7 @@ const projectSource = [
   {
     slug: "calmato",
     duration: "2026.01 - 2026.03",
-    title: "Calmato Web",
+    title: "Calmato - Website",
     switcherTitle: "Calmato - Web",
     description: "UX/UI",
     projectType: "Responsive Web UX/UI Design",

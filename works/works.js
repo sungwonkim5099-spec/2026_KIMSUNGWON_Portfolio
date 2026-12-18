@@ -126,7 +126,7 @@
     };
 
     const highlights = [
-      ["calmato", "음악과 영상을 감상하고 듣고 싶은 곡을 신청하는 공간입니다.", ["UX/UI", "Responsive Web"]],
+      ["calmato", "채널의 브랜드 경험을 구독자와의 소통으로 확장한 웹사이트입니다. ", ["UX/UI", "Responsive Web"]],
       ["beerby", "원하는 맥주를 찾고 가까운 매장에서 픽업하는 과정을 설계했습니다.", ["UX/UI", "Mobile App"]],
       ["ace", "제 이름과 에이스 카드에서 출발한 개인 브랜드입니다.", ["Brand Identity", "Personal"]],
     ];
@@ -154,7 +154,7 @@
 
     const calmatoLinks = [
       ["calmato-dashboard", "콘텐츠 제작과 운영을 위한 워크스페이스", "calmato-dashboard-favicon.svg", "Dashboard"],
-      ["calmato", "콘텐츠 소개와 브랜드 경험을 확장하는 웹사이트", "calmato-website-favicon.svg"],
+      ["calmato", "콘텐츠 소개와 브랜드 경험을 확장하는 웹사이트", "calmato-website-favicon.svg", "Website"],
     ];
     for (const [slug, subtitle, icon, title] of calmatoLinks) {
       const project = bySlug.get(slug);
