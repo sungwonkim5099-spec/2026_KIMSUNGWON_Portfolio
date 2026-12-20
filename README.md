@@ -1,6 +1,6 @@
 # Kim Sung Won Portfolio
 
-VS Code에서 이 폴더를 열고 터미널에서 아래 명령을 실행합니다. 별도 빌드는 필요 없습니다.
+VS Code에서 이 폴더를 열고 터미널에서 아래 명령을 실행합니다. 원본을 편집하고 확인할 때는 별도 빌드가 필요 없습니다.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
@@ -28,3 +28,21 @@ python3 -m http.server 8000 --bind 127.0.0.1
 Tools는 `works/profile.js`의 `toolGroups` 순서대로 세 분야에 각각 4개씩 배치됩니다. 각 도구의 `level`이 `null`이면 마우스를 올리거나 탭할 때 `use`에 적힌 용도가 표시됩니다. `level`에 0~100 사이의 숫자를 넣으면 숙련도가 표시됩니다.
 
 [프로젝트 편집 가이드](./PROJECTS_GUIDE.md)에 이미지 연결 방법을 정리했습니다. 기존 주소인 `/about/`, `/works/`, `/elsewhere/`는 홈의 해당 섹션으로 연결됩니다.
+
+## 배포 전 확인
+
+Vercel은 `vercel.json`에 따라 `scripts/build.mjs`를 실행하고 `dist/`만 제공합니다. 홈과 프로젝트 상세는 각각 스타일 한 파일과 스크립트 한 파일을 사용합니다. 스크립트에는 Lenis가 포함됩니다. 여덟 개 상세 페이지는 같은 파일을 공유합니다.
+
+Node.js 22 이상과 pnpm이 있는 환경에서 아래 순서로 배포용 화면을 확인할 수 있습니다. `pnpm test`는 새로 빌드한 결과를 검사합니다. 검사 없이 생성만 할 때는 `pnpm run build`를 사용합니다.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm test
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
+```
+
+빌드할 때마다 `dist/`를 새로 만듭니다. 편집은 원본 폴더에서 하고 `dist/`와 `node_modules/`는 커밋에서 제외합니다. 빌드에 필요한 `package.json`, `pnpm-lock.yaml`, `scripts/build.mjs`, `vercel.json`은 함께 관리합니다.
+
+- HTML은 60초, 파비콘은 하루 동안 브라우저가 재사용합니다. 묶은 CSS와 JS는 내용이 바뀔 때 파일명도 바뀌므로 1년 동안 재사용할 수 있습니다.
+- 이미지와 영상도 기존 설정대로 1년간 캐시됩니다. 교체할 때는 새 파일명을 쓰고 연결 경로를 바꾸세요.
+- 새 상세 페이지를 추가할 때는 기존 상세 폴더를 복사하고 `projects.js`의 내부 주소에서 마지막 `/`를 생략합니다. 로컬 Python 서버와 Vercel은 주소 이동 및 캐시 동작이 다릅니다.

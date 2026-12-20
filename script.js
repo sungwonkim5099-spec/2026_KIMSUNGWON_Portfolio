@@ -82,6 +82,7 @@ const portfolioMotion = (() => {
   const isHome = document.body.classList.contains("works-page");
   let active = true;
   let lenis;
+  let lenisModule;
 
   if (isHome) {
     const findSection = (hash) => {
@@ -128,7 +129,9 @@ const portfolioMotion = (() => {
     }
     if (lenis) return;
     try {
-      const { default: Lenis } = await import("./vendor/lenis-1.3.26/lenis.mjs");
+      // DOMContentLoaded와 pageshow가 연이어 발생해도 같은 로딩 작업을 쓴다.
+      lenisModule ??= import("./vendor/lenis-1.3.26/lenis.mjs");
+      const { default: Lenis } = await lenisModule;
       if (!active || !enabled.matches || lenis) return;
       lenis = new Lenis({
         // 휠 입력이 이어져도 매번 긴 애니메이션을 시작하지 않고 남은 거리를 따라간다.
@@ -146,6 +149,7 @@ const portfolioMotion = (() => {
       });
       syncViewer();
     } catch (error) {
+      lenisModule = null;
       console.warn("스크롤 모듈을 불러올 수 없어 기본 스크롤을 사용합니다.", error);
     }
   };

@@ -72,7 +72,7 @@
     button.setAttribute("aria-label", name + ", " + detail);
     if (value !== null) button.style.setProperty("--level", detail);
     button.innerHTML = `
-      <span class="tool-icon" aria-hidden="true">${adobe || `<img src="./assets/works/${icon}.svg" alt="">`}</span>
+      <span class="tool-icon" aria-hidden="true">${adobe || `<img src="./assets/works/${icon}.svg" loading="lazy" alt="">`}</span>
       <span class="tool-meter" aria-hidden="true">
         <span class="tool-name">${name}</span>
         <span class="tool-detail">

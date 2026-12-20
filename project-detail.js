@@ -1,6 +1,7 @@
 (() => {
   const { entry: detailEntry, rememberEntry, isPlainClick } = portfolioNavigation;
-  const homeUrl = new URL("./", document.currentScript.src);
+  // 배포용 스크립트 위치와 관계없이 상세 페이지의 상위 경로가 홈이다.
+  const homeUrl = new URL("../", document.baseURI);
   const body = document.body;
   const projects = window.PORTFOLIO_PROJECTS;
   const projectSequence = window.PORTFOLIO_PROJECT_SEQUENCE;

@@ -1,0 +1,11 @@
+{
+  "name": "kimsungwon-portfolio",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

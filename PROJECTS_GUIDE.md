@@ -15,7 +15,7 @@
   projectType: "Responsive Web",
   team: "Solo",
   image: "assets/works/previews/project-name.jpg",
-  href: "project-name/",
+  href: "project-name",
 },
 ```
 

@@ -10,7 +10,7 @@ const projectSource = [
     team: "Solo",
     image: "assets/works/previews/calmato-dashboard.jpg",
     alternate: "assets/works/previews/dashboard-notebook.jpg",
-    href: "calmato-dashboard/",
+    href: "calmato-dashboard",
   },
   {
     slug: "ace",
@@ -21,7 +21,7 @@ const projectSource = [
     team: "Solo",
     image: "assets/works/previews/ace.jpg",
     alternate: "assets/works/previews/ace-matchbook.jpg",
-    href: "ace/",
+    href: "ace",
   },
   {
     slug: "brand-new-day",
@@ -32,7 +32,7 @@ const projectSource = [
     team: "Solo",
     image: "assets/works/brand-new-day.jpg",
     alternate: "assets/works/previews/brand-poster.jpg",
-    href: "brand-new-day/",
+    href: "brand-new-day",
   },
   {
     slug: "calmato",
@@ -44,7 +44,7 @@ const projectSource = [
     team: "1 Designer · 1 Developer",
     image: "assets/works/previews/calmato.jpg",
     alternate: "assets/works/previews/calmato-studio.jpg",
-    href: "calmato/",
+    href: "calmato",
   },
   {
     slug: "calmato-youtube",
@@ -67,7 +67,7 @@ const projectSource = [
     team: "Solo",
     image: "assets/works/beerby.jpg",
     alternate: "assets/works/previews/beerby-poster.jpg",
-    href: "beerby/",
+    href: "beerby",
   },
   {
     slug: "onthetrip",
@@ -78,7 +78,7 @@ const projectSource = [
     team: "Solo",
     image: "assets/works/previews/on-the-trip.jpg",
     alternate: "assets/works/previews/trip-station.jpg",
-    href: "onthetrip/",
+    href: "onthetrip",
   },
   {
     slug: "zippo",
@@ -89,7 +89,7 @@ const projectSource = [
     team: "Solo",
     image: "assets/works/zippo.jpg",
     alternate: "assets/zippo/04_zippo.jpg",
-    href: "zippo/",
+    href: "zippo",
   },
   {
     slug: "철거병단",
