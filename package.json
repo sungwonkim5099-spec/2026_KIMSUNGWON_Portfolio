@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:cloudflare": "node scripts/build.mjs --cloudflare",
     "test": "node scripts/build.mjs && node --test"
   },
   "devDependencies": {

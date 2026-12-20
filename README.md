@@ -29,6 +29,22 @@ Tools는 `works/profile.js`의 `toolGroups` 순서대로 세 분야에 각각 4�
 
 [프로젝트 편집 가이드](./PROJECTS_GUIDE.md)에 이미지 연결 방법을 정리했습니다. 기존 주소인 `/about/`, `/works/`, `/elsewhere/`는 홈의 해당 섹션으로 연결됩니다.
 
+## Cloudflare Pages 배포
+
+`main`에 푸시하면 [GitHub Actions](.github/workflows/cloudflare-pages.yml)가 테스트와 웹용 빌드를 실행한 후 기존 [fromwontoace](https://fromwontoace.pages.dev/) 프로젝트에 자동 배포합니다. 사이트 주소와 도메인은 바뀌지 않습니다. 다른 브랜치에서는 배포하지 않습니다.
+
+GitHub 저장소의 **Settings → Secrets and variables → Actions**에서 변수 `CLOUDFLARE_ACCOUNT_ID`와 비밀 값 `CLOUDFLARE_PAGES_API_TOKEN`을 관리합니다. 토큰에는 해당 계정의 Cloudflare Pages 편집 권한만 필요합니다. 배포 이력 확인과 수동 재실행은 **Actions → Deploy portfolio to Cloudflare Pages**에서 합니다. 재실행할 때는 최신 `main`만 배포됩니다.
+
+로컬에서 직접 배포할 때만 아래 명령을 실행합니다.
+
+```sh
+pnpm test
+pnpm run build:cloudflare
+pnpm dlx wrangler@4.176.0 pages deploy dist --project-name=fromwontoace --branch=main
+```
+
+배포본은 기존 상세 페이지 주소와 한글 파일명을 유지합니다. `assets/calmato/14_calmato.jpg`는 원본으로 보관하고 웹에는 `14_calmato.webp`만 사용합니다. 이 이미지를 바꿀 때는 WebP도 같이 갱신하세요. Cloudflare용 빌드는 개별 파일이 25 MiB를 넘으면 중단됩니다. 대시보드 상세 화면의 데모 버튼은 [읽기 전용 사이트](https://calmato-studio-demo.pages.dev/)에 연결됩니다.
+
 ## 배포 전 확인
 
 Vercel은 `vercel.json`에 따라 `scripts/build.mjs`를 실행하고 `dist/`만 제공합니다. 홈과 프로젝트 상세는 각각 스타일 한 파일과 스크립트 한 파일을 사용합니다. 스크립트에는 Lenis가 포함됩니다. 여덟 개 상세 페이지는 같은 파일을 공유합니다.

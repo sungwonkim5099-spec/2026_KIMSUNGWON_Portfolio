@@ -1,10 +1,11 @@
 import { build } from "esbuild";
-import { constants, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const dist = join(root, "dist");
+const cloudflare = process.argv.includes("--cloudflare");
 const read = (file) => readFileSync(join(root, file), "utf8");
 const license = read("vendor/lenis-1.3.26/LICENSE");
 const bundles = new Map();
@@ -77,14 +78,39 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
 }
 
 rmSync(dist, { recursive: true, force: true });
-cpSync(join(root, "assets"), join(dist, "assets"), {
-  recursive: true,
-  mode: constants.COPYFILE_FICLONE,
-  filter: (file) => !basename(file).startsWith("."),
-});
+// 원본 JPG는 작업 폴더에 보관하고 배포할 때는 같은 해상도의 WebP만 복사한다.
+const original = join("assets", "calmato", "14_calmato.jpg");
+function copyAssets(folder) {
+  for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
+    if (entry.name.startsWith(".")) continue;
+    const file = join(folder, entry.name);
+    if (entry.isDirectory()) {
+      copyAssets(file);
+      continue;
+    }
+    if (!entry.isFile() || file === original) continue;
+    const source = join(root, file);
+    if (cloudflare && statSync(source).size > 25 * 1024 * 1024) {
+      throw new Error(`Cloudflare Pages 파일 용량 초과(25 MiB): ${file}`);
+    }
+    // macOS의 한글 파일명을 HTML 주소와 같은 형태로 복사한다.
+    const target = join(dist, file.normalize("NFC"));
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(source, target, constants.COPYFILE_FICLONE | constants.COPYFILE_EXCL);
+  }
+}
+copyAssets("assets");
 for (const page of pages) {
-  const target = join(dist, page);
+  // Pages는 /slug.html을 /slug로 제공하므로 기존 공유 주소를 그대로 쓸 수 있다.
+  const target = join(dist, cloudflare ? page.replace(/\/index\.html$/, ".html").normalize("NFC") : page);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, await render(page));
+}
+if (cloudflare) {
+  const headers = [...bundles.values()].flatMap(({ css, js }) => [css, js])
+    .map(name => `/assets/${name}\n  Cache-Control: public, max-age=31536000, immutable`);
+  writeFileSync(join(dist, "_headers"), headers.join("\n") + "\n");
+  writeFileSync(join(dist, "_redirects"), "/assets/calmato/14_calmato.jpg /assets/calmato/14_calmato.webp 301\n");
+  writeFileSync(join(dist, "404.html"), '<!doctype html><html lang="ko"><meta charset="utf-8"><title>Kim Sung Won</title><p>페이지를 찾을 수 없습니다.</p><a href="/">포트폴리오로 돌아가기</a></html>');
 }
 console.log(`배포 파일 ${pages.length}개 페이지 생성 완료`);
